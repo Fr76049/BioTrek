@@ -5,6 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>BioTrek : découvrir les espèces en randonnée</title>
 <meta name="description" content="Découvre les animaux, plantes et champignons, prépare tes randonnées et teste tes connaissances.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10251a">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BioTrek">
 <meta property="og:title" content="BioTrek : découvrir les espèces en randonnée">
@@ -9119,6 +9122,22 @@ renderBook();renderScores();
 
 /* ---- hors connexion ---- */
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(e=>console.info("hors connexion indisponible",e.message));
+})();
+// ---------- application installable ----------
+(function(){
+if(!location.protocol.startsWith("http"))return;
+const box=document.createElement("div");box.id="installBox";
+box.innerHTML='<button type="button" class="btn small" id="installBtn">📲 Installer l’application</button><p id="installHelp" role="status"></p>';
+const footer=document.querySelector("footer");footer.prepend(box);
+if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){box.hidden=true;return;}
+let prompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompt=e;});
+window.addEventListener("appinstalled",()=>{box.hidden=true;});
+document.getElementById("installBtn").onclick=async()=>{
+  if(prompt){const p=prompt;prompt=null;p.prompt();await p.userChoice;return;}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  document.getElementById("installHelp").textContent=ios?"Dans Safari : touche Partager, puis « Sur l’écran d’accueil ».":"Ouvre le menu du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Elle est peut-être déjà installée.";
+};
 })();
 </script>
 </body>
