@@ -3,7 +3,12 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>BioTrek — Là où le sentier s’arrête, la nature commence.</title>
+        <title>BioTrek : découvrir les espèces en randonnée</title>
+<meta name="description" content="Découvre les animaux, plantes et champignons, prépare tes randonnées et teste tes connaissances.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BioTrek">
+<meta property="og:title" content="BioTrek : découvrir les espèces en randonnée">
+<meta property="og:description" content="Découvre les animaux, plantes et champignons, prépare tes randonnées et teste tes connaissances.">
         <link rel="preconnect" href="https://inaturalist-open-data.s3.amazonaws.com">
         <link rel="preconnect" href="https://api.inaturalist.org" crossorigin>
         <link rel="preconnect" href="https://unpkg.com">
@@ -7337,9 +7342,12 @@ ${gbifDossierProfileMarkup(profile ? {
                   , inat = taxon.iNaturalistTaxon || {}
                   , photo = inat.default_photo;
                 const est = ESTIMATES[iconic] || ESTIMATES[category.variant === "plant" ? "Plantae" : category.variant === "fungus" ? "Fungi" : ""] || ["Variable selon l’espèce", "Variable selon l’espèce", "Variable selon l’espèce", "Participe à son écosystème", "Variable selon l’espèce"];
+                const used = new Set();
                 const parts = profile && profile.wiki ? profile.wiki.parts : {}
                   , pick = re => {
-                    const k = Object.keys(parts).find(k => k !== "intro" && re.test(k));
+                    const k = Object.keys(parts).find(k => k !== "intro" && !used.has(k) && parts[k] && re.test(k));
+                    if (k)
+                        used.add(k);
                     return k ? parts[k] : "";
                 }
                 ;
@@ -8889,6 +8897,228 @@ button.disabled=false;if(added)e.target.reset();render();
 el("photoSearch").oninput=render;
 const previous=showPage;
 showPage=function(id){previous(id);if(id==="photos")render();};
+})();
+</script>
+<style>
+.safety{border:2px solid #b3432f;background:#fdeee9;color:#5c1d12;border-radius:12px;padding:10px 14px;margin:12px 0;font-size:.92rem;line-height:1.5}
+.extra{margin-top:18px}
+.extra>h3,.extra>summary{color:var(--forest);font:bold 1.25rem Georgia,serif;margin:0 0 8px}
+.extra>summary{cursor:pointer;margin:0}
+.extra[open]>summary{margin-bottom:12px}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.xcard{border:1px solid rgba(60,90,60,.25);border-radius:12px;padding:12px;background:#fff;color:#1d2b1f;font-size:.92rem;line-height:1.5}
+.xcard h4{margin:0 0 6px}
+.xcard ul{margin:6px 0;padding-left:18px}
+.xcard button{margin-top:6px}
+.badge-off{opacity:.45;filter:grayscale(1)}
+.fiche-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.seen-form{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;width:100%}
+.seen-form[hidden]{display:none}
+.seen-form input{min-width:0;flex:1 1 140px}
+#daily{display:flex;gap:16px;align-items:center;flex-wrap:wrap;cursor:pointer;text-align:left;width:100%;font:inherit}
+#daily span{font-size:3rem}
+#daily div{flex:1 1 220px}
+#soundBox audio{width:100%;margin:8px 0}
+@media print{
+body.print-fiche *:not(:has(#modal)):not(#modal):not(#modal *){display:none!important}
+body.print-fiche,body.print-fiche *:has(#modal){min-height:0!important;margin:0!important;padding:0!important;background:#fff!important}
+body.print-fiche::before,body.print-fiche::after{display:none!important}
+body.print-fiche #modal{position:absolute;inset:0;background:#fff;display:block;overflow:visible;height:auto}
+body.print-fiche #modal>*{max-height:none!important;overflow:visible!important;box-shadow:none;margin:0;max-width:100%}
+body.print-fiche .fiche-actions,body.print-fiche #modal button{display:none!important}
+}
+</style>
+<script>
+// ---------- ajouts : sécurité, carnet, quiz, identification, traces, secours, gestes ----------
+(function(){
+const el=id=>document.getElementById(id),esc=escapeHtml;
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}};
+const make=(html)=>{const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstElementChild;};
+const link=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
+const panel=(id,title,html,fold=true)=>make(fold?`<details class="panel extra" id="${id}"><summary>${title}</summary>${html}</details>`:`<div class="panel extra" id="${id}"><h3>${title}</h3>${html}</div>`);
+
+/* ---- espèce du jour (accueil) ---- */
+const now=new Date(),day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5),today=species[day%species.length];
+const daily=make(`<button type="button" class="panel extra" id="daily"><span aria-hidden="true">${today.emoji}</span><div><small>Espèce du jour</small><h3>${esc(today.name)}</h3><p>${esc(today.role||today.description||"")}</p></div></button>`);
+daily.onclick=()=>openSpecies(today.name);
+el("home").querySelector(".stats").after(daily);
+
+/* ---- avertissement et actions sur les fiches ---- */
+const box=el("modalContent");
+function decorate(){
+  const title=box.querySelector("h2");
+  if(!title||box.querySelector(".fiche-actions")||!box.querySelector(".modalhero,.species-sources,.eyebrow"))return;
+  if(box.querySelector('a[href*="waymarkedtrails.org/#route"]'))return;
+  const name=title.textContent.trim(),group=(box.querySelector(".eyebrow")?.textContent||"").split("·")[0].trim();
+  const warn=make(`<div class="safety" role="note">⚠️ <b>Ne touche et ne consomme jamais une espèce en te fiant seulement à ce site.</b> Des espèces toxiques ressemblent à des espèces inoffensives. En cas d’urgence : <b>15</b> ou <b>112</b> ; centre antipoison : <b>01 45 42 59 59</b>.</div>`);
+  const actions=make(`<div class="fiche-actions"><button type="button" class="btn small" data-a="seen">👁️ Je l’ai vue</button><button type="button" class="reset-map" data-a="print">🖨️ Imprimer / PDF</button><form class="seen-form" hidden><input class="field" type="date" aria-label="Date" required><input class="field" placeholder="Lieu" aria-label="Lieu" maxlength="80"><button class="btn small">Ajouter au carnet</button></form><span role="status"></span></div>`);
+  title.after(warn,actions);
+  const form=actions.querySelector("form"),status=actions.querySelector("[role=status]"),[date,place]=form.querySelectorAll("input");
+  date.value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  actions.querySelector('[data-a=seen]').onclick=()=>{form.hidden=!form.hidden;};
+  form.onsubmit=e=>{e.preventDefault();const list=read("bt-carnet",[]);list.push({id:Date.now(),name,group,date:date.value,place:place.value.trim()});
+    status.textContent=write("bt-carnet",list)?"✓ Ajoutée à ton carnet (onglet Mes photos)":"Impossible d’enregistrer dans ce navigateur.";form.hidden=true;renderBook();};
+  actions.querySelector('[data-a=print]').onclick=()=>{document.body.classList.add("print-fiche");window.print();};
+}
+window.addEventListener("afterprint",()=>document.body.classList.remove("print-fiche"));
+new MutationObserver(decorate).observe(box,{childList:true});
+
+/* ---- carnet et badges (onglet Mes photos) ---- */
+const book=panel("book","Mon carnet d’observations",`<p id="bookCount"></p><div id="bookList" class="xgrid"></div>`,false);
+const badges=panel("badges","Mes badges",`<div id="badgeList" class="xgrid"></div>`,false);
+el("photos").append(book,badges);
+function renderBook(){
+  const list=read("bt-carnet",[]),names=[...new Set(list.map(o=>o.name))],of=g=>new Set(list.filter(o=>o.group.startsWith(g)).map(o=>o.name)).size,quiz=read("bt-scores",{});
+  el("bookCount").textContent=list.length?`${names.length} espèce(s) découverte(s), ${list.length} observation(s).`:"Ton carnet est vide : ouvre une fiche et touche « Je l’ai vue ».";
+  el("bookList").replaceChildren(...list.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(o=>{
+    const card=make(`<div class="xcard"><h4>${esc(o.name)}</h4>${esc(new Date(o.date+"T12:00").toLocaleDateString("fr-FR"))}${o.place?" · "+esc(o.place):""}<br><button type="button" class="reset-map">Retirer</button></div>`);
+    card.querySelector("button").onclick=()=>{if(!confirm("Retirer cette observation ?"))return;write("bt-carnet",read("bt-carnet",[]).filter(x=>x.id!==o.id));renderBook();};
+    return card;}));
+  const all=[["🌱","Première observation","1 espèce",names.length>=1],["🔎","Curieux","5 espèces",names.length>=5],["🏅","Naturaliste","20 espèces",names.length>=20],["🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["🍄","Mycologue","3 champignons",of("Champignons")>=3],["🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(v=>v.score===v.total&&v.total>=10)]];
+  el("badgeList").replaceChildren(...all.map(([icon,title,goal,ok])=>make(`<div class="xcard${ok?"":" badge-off"}"><h4>${icon} ${title}</h4>${goal} · ${ok?"obtenu":"à débloquer"}</div>`)));
+}
+
+/* ---- quiz : meilleurs scores et révision des erreurs ---- */
+const tools=make(`<div class="extra"><p id="bestScore"></p><button type="button" class="reset-map" id="reviewBtn"></button></div>`);
+el("quiz").querySelector(".quizform").append(tools);
+function renderScores(){
+  const key=el("quizType").value+"|"+el("difficulty").value,best=read("bt-scores",{})[key],n=read("bt-errors",[]).length;
+  el("bestScore").textContent=best?`🏆 Meilleur score ici : ${best.score} / ${best.total}`:"Pas encore de score pour ce choix.";
+  el("reviewBtn").textContent=`Revoir mes erreurs (${n})`;el("reviewBtn").disabled=!n;
+}
+el("quizType").addEventListener("change",renderScores);el("difficulty").addEventListener("change",renderScores);
+el("reviewBtn").onclick=()=>{
+  const list=shuffle(read("bt-errors",[])).slice(0,10);if(!list.length)return;
+  quizState={index:0,score:0,review:true,questions:list.map(q=>({...q,answers:shuffle([...q.answers])}))};
+  el("quizIntro").classList.add("hidden");el("quizArea").classList.remove("hidden");showQuestion();
+};
+el("quizArea").addEventListener("click",e=>{
+  const button=e.target.closest(".answer");if(!button||button.disabled)return;
+  const q=quizState.questions[quizState.index],others=read("bt-errors",[]).filter(x=>x.text!==q.text);
+  if(button.textContent!==q.correct)others.push({group:q.group,difficulty:q.difficulty,text:q.text,correct:q.correct,why:q.why,answers:q.answers});
+  write("bt-errors",others.slice(-100));renderScores();
+},true);
+const originalStart=startQuiz;
+let chosen="";
+startQuiz=function(){chosen=el("quizType").value+"|"+el("difficulty").value;originalStart();};
+const originalShow=showQuestion;
+showQuestion=function(){
+  originalShow();
+  const {index,score,questions,review}=quizState;
+  if(index<questions.length||review||!chosen)return;
+  const all=read("bt-scores",{});
+  if(!all[chosen]||score/questions.length>all[chosen].score/all[chosen].total){all[chosen]={score,total:questions.length};write("bt-scores",all);}
+  renderScores();renderBook();
+};
+
+/* ---- quiz à l'oreille (enregistrements iNaturalist) ---- */
+const voices=[["Strix aluco","Chouette hulotte"],["Turdus merula","Merle noir"],["Erithacus rubecula","Rouge-gorge familier"],["Cuculus canorus","Coucou gris"],["Parus major","Mésange charbonnière"],["Fringilla coelebs","Pinson des arbres"],["Phylloscopus collybita","Pouillot véloce"],["Dendrocopos major","Pic épeiche"],["Corvus corone","Corneille noire"],["Columba palumbus","Pigeon ramier"],["Hyla arborea","Rainette verte"],["Bufo bufo","Crapaud commun"],["Cervus elaphus","Cerf élaphe"],["Gryllus campestris","Grillon champêtre"]];
+const sound=panel("soundQuiz","🔊 Quiz à l’oreille",`<p>Écoute un enregistrement et devine l’animal. Une connexion est nécessaire.</p><button type="button" class="btn small" id="soundBtn">Écouter un cri</button><div id="soundBox" aria-live="polite"></div>`,false);
+el("quiz").append(sound);
+let previousVoice="",heard=0,found=0;
+el("soundBtn").onclick=async()=>{
+  const out=el("soundBox"),button=el("soundBtn"),answer=shuffle(voices.filter(v=>v[0]!==previousVoice))[0];
+  button.disabled=true;out.textContent="Chargement du son…";
+  try{
+    const response=await fetch(`https://api.inaturalist.org/v1/observations?taxon_name=${encodeURIComponent(answer[0])}&sounds=true&quality_grade=research&sound_license=cc0,cc-by,cc-by-nc&per_page=30`);
+    if(!response.ok)throw new Error(response.status);
+    const list=(await response.json()).results.filter(o=>o.taxon?.name?.startsWith(answer[0])).flatMap(o=>(o.sounds||[]).filter(s=>s.file_url&&s.license_code).map(s=>({s,id:o.id})));
+    if(!list.length)throw new Error("aucun son");
+    const {s,id}=shuffle(list)[0],choices=shuffle([answer,...shuffle(voices.filter(v=>v!==answer)).slice(0,3)]);
+    previousVoice=answer[0];
+    out.innerHTML=`<audio controls src="${esc(s.file_url)}"></audio><div class="answers"></div><div class="feedback"></div>`;
+    const answers=out.querySelector(".answers"),feedback=out.querySelector(".feedback");
+    choices.forEach(choice=>{const b=make(`<button type="button" class="answer">${esc(choice[1])}</button>`);b.onclick=()=>{
+      heard++;if(choice===answer)found++;else b.classList.add("wrong");
+      [...answers.children].forEach((x,i)=>{x.disabled=true;if(choices[i]===answer)x.classList.add("correct");});
+      feedback.innerHTML=`${choice===answer?"Bonne réponse.":"C’était : "+esc(answer[1])+"."} (${found} / ${heard})<br><small>Son : ${esc(s.attribution||"")} · ${link("https://www.inaturalist.org/observations/"+(+id),"observation iNaturalist")}</small>`;
+      button.textContent="Son suivant";};answers.append(b);});
+  }catch(error){console.warn(error);out.textContent="Impossible de charger un son pour le moment. Vérifie ta connexion puis réessaie.";}
+  button.disabled=false;
+};
+
+/* ---- aide à l'identification (catalogue) : [nom, latin, type, couleurs, taille, milieux] ---- */
+const guide=`Renard roux|Vulpes vulpes|Mammifère|roux blanc|moyen|forêt prairie montagne
+Écureuil roux|Sciurus vulgaris|Mammifère|roux brun|petit|forêt
+Chevreuil|Capreolus capreolus|Mammifère|brun roux|grand|forêt prairie
+Sanglier|Sus scrofa|Mammifère|brun noir|grand|forêt
+Blaireau européen|Meles meles|Mammifère|gris noir blanc|moyen|forêt prairie
+Hérisson d’Europe|Erinaceus europaeus|Mammifère|brun|petit|prairie forêt
+Marmotte des Alpes|Marmota marmota|Mammifère|brun gris|moyen|montagne
+Chamois|Rupicapra rupicapra|Mammifère|brun|grand|montagne
+Merle noir|Turdus merula|Oiseau|noir brun|petit|forêt prairie
+Rouge-gorge familier|Erithacus rubecula|Oiseau|roux brun gris|petit|forêt prairie
+Mésange charbonnière|Parus major|Oiseau|jaune noir blanc|petit|forêt prairie
+Pie bavarde|Pica pica|Oiseau|noir blanc|moyen|prairie
+Geai des chênes|Garrulus glandarius|Oiseau|brun bleu blanc|moyen|forêt
+Héron cendré|Ardea cinerea|Oiseau|gris blanc|grand|eau douce
+Canard colvert|Anas platyrhynchos|Oiseau|vert brun gris|moyen|eau douce
+Martin-pêcheur d’Europe|Alcedo atthis|Oiseau|bleu roux|petit|eau douce
+Goéland argenté|Larus argentatus|Oiseau|blanc gris|moyen|océan
+Salamandre tachetée|Salamandra salamandra|Amphibien|noir jaune|petit|forêt eau douce montagne
+Grenouille rousse|Rana temporaria|Amphibien|brun roux|petit|eau douce forêt montagne
+Lézard des murailles|Podarcis muralis|Reptile|brun gris|petit|prairie montagne
+Vulcain|Vanessa atalanta|Insecte|noir rouge blanc|petit|prairie forêt
+Paon-du-jour|Aglais io|Insecte|rouge brun bleu|petit|prairie forêt
+Coccinelle à sept points|Coccinella septempunctata|Insecte|rouge noir|petit|prairie
+Frelon européen|Vespa crabro|Insecte|jaune brun roux|petit|forêt
+Coquelicot|Papaver rhoeas|Plante|rouge|moyen|prairie
+Pâquerette|Bellis perennis|Plante|blanc jaune|petit|prairie
+Digitale pourpre|Digitalis purpurea|Plante|rose violet|grand|forêt montagne
+Muguet|Convallaria majalis|Plante|blanc vert|petit|forêt
+Houx|Ilex aquifolium|Plante|vert rouge|grand|forêt
+Gentiane jaune|Gentiana lutea|Plante|jaune|grand|montagne prairie
+Nénuphar blanc|Nymphaea alba|Plante|blanc vert|moyen|eau douce
+Amanite tue-mouches|Amanita muscaria|Champignon|rouge blanc|petit|forêt montagne
+Amanite phalloïde|Amanita phalloides|Champignon|vert blanc jaune|petit|forêt
+Cèpe de Bordeaux|Boletus edulis|Champignon|brun blanc|petit|forêt montagne
+Girolle|Cantharellus cibarius|Champignon|jaune|petit|forêt`.split("\n").map(line=>line.split("|"));
+const options=(label,values)=>`<select class="field" aria-label="${label}"><option value="">${label}</option>${values.map(v=>`<option>${v}</option>`).join("")}</select>`;
+const identify=panel("identify","🔍 M’aider à identifier une espèce",`<div class="row">${options("Type",["Mammifère","Oiseau","Amphibien","Reptile","Insecte","Plante","Champignon"])}${options("Couleur",["blanc","noir","gris","brun","roux","rouge","rose","violet","bleu","vert","jaune"])}${options("Taille",["petit","moyen","grand"])}${options("Milieu",["forêt","prairie","montagne","eau douce","océan"])}</div><p class="notice">Taille : petit (moins de 30 cm), moyen (30 cm à 1 m), grand (plus de 1 m). Ce sont des pistes parmi ${guide.length} espèces courantes, pas une identification certaine. Ne consomme rien sur cette base.</p><div id="identifyList" class="xgrid" aria-live="polite"></div>`);
+function renderIdentify(){
+  const [type,color,size,place]=[...identify.querySelectorAll("select")].map(s=>s.value),out=el("identifyList");
+  if(!type&&!color&&!size&&!place){out.textContent="Choisis au moins un critère.";return;}
+  const found=guide.filter(([,,t,c,s,h])=>(!type||t===type)&&(!color||c.split(" ").includes(color))&&(!size||s===size)&&(!place||h.includes(place)));
+  out.replaceChildren(...found.map(([name,latin,t,c,s,h])=>{const card=make(`<div class="xcard"><h4>${esc(name)}</h4><i>${latin}</i><br>${t} · ${c.replaceAll(" ",", ")} · ${s}<br><button type="button" class="reset-map">Voir dans le catalogue</button></div>`);
+    card.querySelector("button").onclick=()=>{el("search").value=latin;el("groupSelect").value="Toutes";el("habitatSelect").value="Tous";speciesSearchChanged();el("search").scrollIntoView({behavior:"smooth",block:"center"});};return card;}));
+  if(!found.length)out.textContent="Aucune espèce de la liste ne correspond : retire un critère.";
+}
+identify.querySelectorAll("select").forEach(s=>s.onchange=renderIdentify);
+
+/* ---- traces et indices ---- */
+const tracks=[["🦊 Renard","Empreinte ovale à 4 doigts, griffes visibles. Crottes torsadées, pointues au bout."],["🦡 Blaireau","5 doigts alignés et longues griffes. Terrier à large entrée avec un tas de terre."],["🐗 Sanglier","Deux sabots et, derrière, deux petits ergots bien marqués. Sol retourné, arbres frottés de boue."],["🦌 Chevreuil","Petite empreinte en cœur, deux sabots fins. Écorces frottées sur de jeunes arbres."],["🦌 Cerf","Comme le chevreuil en beaucoup plus grand et plus arrondi."],["🐿️ Écureuil","Cônes rongés jusqu’à l’axe, avec des fibres ébouriffées."],["🦫 Castor","Troncs taillés en crayon près de l’eau, grands copeaux."],["🦦 Loutre","Empreintes à doigts palmés ; crottes avec des arêtes sur les pierres des berges."],["🐇 Lapin","Petites crottes rondes en tas et grattis dans le sol."],["🦉 Rapaces nocturnes","Pelotes de réjection au pied d’un arbre : poils et petits os."],["🐦 Pic","Trous dans les troncs et éclats de bois au sol."]];
+const traces=panel("traces","🐾 Traces et indices",`<p>Reconnaître un animal sans le voir. Regarde et photographie, mais <b>ne touche pas</b> les crottes, pelotes ou cadavres (risque de maladies).</p><div class="xgrid">${tracks.map(([t,d])=>`<div class="xcard"><h4>${t}</h4>${d}</div>`).join("")}</div>`);
+el("catalogue").querySelector(".sectionhead").after(identify,traces);
+
+/* ---- gestes qui sauvent (randonnées) ---- */
+const card=(title,items,source)=>`<div class="xcard"><h4>${title}</h4><ul>${items.map(i=>`<li>${i}</li>`).join("")}</ul>${source?link(source[0],source[1]):""}</div>`;
+el("rando").append(panel("firstAid","🚑 Gestes qui sauvent",`<div class="safety"><b>Urgence : 15 (SAMU) ou 112</b> · pompiers 18 · par SMS si tu ne peux pas parler ou entendre : 114 · centre antipoison : 01 45 42 59 59. Ces rappels ne remplacent pas une formation aux premiers secours.</div><div class="xgrid">${
+card("Morsure de serpent",["Appeler le 15 ou le 112","Rester calme et ne pas marcher","Retirer bagues, montre et vêtements serrés","Immobiliser le membre mordu","Ne pas inciser, aspirer ni faire de garrot"],["https://www.auvergne-rhone-alpes.ars.sante.fr/morsure-de-serpents-comment-se-proteger","ARS"])+
+card("Tique",["La retirer vite avec un tire-tique, en tournant sans tirer","Ne mettre aucun produit dessus avant","Désinfecter ensuite","Surveiller un mois : plaque rouge qui s’étend, fièvre → médecin"],["https://www.info.gouv.fr/actualite/tiques-prevenir-les-piqures-reconnaitre-les-symptomes-et-agir","info.gouv.fr"])+
+card("Piqûre de guêpe ou frelon",["Gêne pour respirer, gonflement du visage ou de la gorge, malaise : 15 ou 112 tout de suite","Appeler aussi en cas de piqûre dans la bouche ou de piqûres nombreuses","Utiliser son stylo d’adrénaline si on en a un de prescrit","Sinon, nettoyer et refroidir la zone"])+
+card("Plante ou champignon avalé",["Appeler le centre antipoison, ou le 15 si c’est grave, sans attendre les symptômes s’ils sont à craindre","Garder les restes et des photos","Noter l’heure du repas","Ne pas faire vomir sans avis médical"],["https://sante.gouv.fr/prevention-des-intoxications-par-les-champignons","Ministère de la Santé"])+
+card("Chenilles processionnaires",["Ne pas toucher ni les chenilles ni le nid","Rincer à l’eau sans frotter, changer de vêtements","Gêne pour respirer : 15 ou 112","Chien qui a léché une chenille : vétérinaire en urgence"],["https://www.anses.fr/fr/content/chenilles-processionnaires-gare-aux-poils-urticants","Anses"])}</div>`));
+
+/* ---- espèces invasives et bons gestes (impact) ---- */
+el("impact").append(
+panel("invasive","🚨 Signaler une espèce envahissante",`<p>Prends une photo, note le lieu et signale-la. N’essaie pas de détruire un nid ou d’arracher une plante dangereuse toi-même.</p><div class="xgrid">${
+card("Frelon à pattes jaunes",["Frelon sombre, bout des pattes jaune","S’éloigner du nid"],["https://lefrelon.com/","Signaler"])+
+card("Moustique tigre",["Petit, noir rayé de blanc","Vider les eaux stagnantes"],["https://signalement-moustique.anses.fr/","Signaler"])+
+card("Ambroisie",["Plante au pollen très allergisant"],["https://signalement-ambroisie.atlasante.fr/","Signaler"])+
+card("Berce du Caucase",["Très grande ombelle blanche","Sa sève provoque des brûlures : ne pas toucher"])+
+card("Autres espèces",["Observations utiles aux naturalistes, avec l’application INPN Espèces"],["https://inpn.mnhn.fr/programme/especes-exotiques-envahissantes","INPN"])}</div>`),
+panel("gestures","🍃 Les bons gestes nature",`<div class="xgrid">${
+card("Cueillette",["Vérifier la réglementation locale","Ne jamais cueillir une espèce protégée","Photographier plutôt que prélever"])+
+card("Animaux",["Observer de loin, sans nourrir","Ne pas ramasser un jeune animal : un parent est souvent proche","Tenir son chien près de soi"])+
+card("Sur le sentier",["Rester sur le chemin balisé","Remporter tous ses déchets","Refermer les barrières","Dans un parc ou une réserve, lire le règlement à l’entrée"])}</div>`));
+
+const previousPage=showPage;
+showPage=function(id){previousPage(id);if(id==="photos")renderBook();if(id==="quiz")renderScores();};
+renderBook();renderScores();
+
+/* ---- hors connexion ---- */
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(e=>console.info("hors connexion indisponible",e.message));
 })();
 </script>
 </body>
