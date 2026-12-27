@@ -3920,16 +3920,16 @@
                             <a href="https://sustainability.google/files/google-2026-environmental-report.pdf" target="_blank" rel="noopener">Rapport environnemental Google 2026 (PDF) ↗</a>
                         </article>
                         <article class="corp-card">
-                            <h3>Amazon</h3>
-                            <div class="corp-stat">69,55 MtCO₂e</div>
+                            <h3>Shein</h3>
+                            <div class="corp-stat">25,6 MtCO₂e</div>
                             <p>
-                                Empreinte carbone totale déclarée pour 2025, <b>en hausse</b> par rapport à l’année précédente (65,28 MtCO₂e). Malgré le slogan <i>The Climate Pledge</i> (objectif 2040), les émissions de sa chaîne d’approvisionnement — qui pèsent <b>76 %</b> de son empreinte — ont bondi de <b>+20 %</b> sur un an, poussées par la croissance du commerce en ligne, des colis et du cloud AWS.
+                                Émissions totales déclarées pour 2025 : en léger recul sur un an (−2,3 %), mais <b>+20,2 % par rapport à 2023</b>, l’année de référence des objectifs climatiques de l’entreprise.
                             </p>
                             <span class="comp">
-                                💡 Plus des <b>3/4 de son empreinte</b> viennent de ce qui est fabriqué et livré pour remplir les colis, pas seulement de ses entrepôts.
+                                💡 L’objectif annoncé est de réduire de <b>25 %</b> les émissions de la chaîne de valeur (scope 3) d’ici 2030 par rapport à 2023.
                             </span>
                             <br>
-                            <a href="https://sustainability.aboutamazon.com/2025-amazon-sustainability-report.pdf" target="_blank" rel="noopener">Rapport de durabilité Amazon 2025 (PDF) ↗</a>
+                            <a href="https://files-c.ltwebstatic.com/ccc/2026/07/20/1784539854812928902.pdf" target="_blank" rel="noopener">Rapport de durabilité Shein 2025 (PDF) ↗</a>
                         </article>
                         <article class="corp-card">
                             <h3>L’angle mort des « compensations »</h3>
@@ -9195,6 +9195,505 @@ document.getElementById("installBtn").onclick=async()=>{
 };
 })();
 </script>
+<style>
+#btnRefresh{position:fixed;right:14px;bottom:14px;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.bm{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}
+.bm>div{border:2px solid;border-radius:12px;padding:10px 14px;font-size:.92rem;line-height:1.5}
+.bm .good{border-color:#3d7a45;background:#eaf5e9;color:#1e4424}
+.bm .bad{border-color:#b3432f;background:#fdeee9;color:#5c1d12}
+.bm b{display:block}
+#offlineTools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+@media print{#btnRefresh{display:none}}
+</style>
+<script>
+// ---------- catalogue hors ligne + filtre par niveau de menace ----------
+(function(){
+const LEVELS={LC:"Non menacée (LC)",NT:"Quasi menacée (NT)",VU:"Vulnérable (VU)",EN:"En danger (EN)",CR:"En danger critique (CR)",DD:"Données insuffisantes (DD)"};
+const threat=document.createElement("select");
+threat.id="threatSelect";threat.setAttribute("aria-label","Niveau de menace");
+threat.innerHTML='<option value="">Tous les niveaux de menace</option>'+Object.entries(LEVELS).map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+$("habitatSelect").after(threat);
+const tools=document.createElement("div");tools.id="offlineTools";
+tools.innerHTML='<button type="button" class="reset-map" id="btnOffline">⬇️ Télécharger le catalogue</button><span id="offlineStatus" role="status"></span>';
+threat.closest(".toolbar").after(tools);
+
+// ----- stockage sur l'appareil (IndexedDB) -----
+let dbPromise=null;
+function db(){
+  return dbPromise||(dbPromise=new Promise((ok,ko)=>{const r=indexedDB.open("biotrek-catalogue",1);r.onupgradeneeded=()=>r.result.createObjectStore("taxa",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);}));
+}
+async function readAll(){
+  try{const base=await db();return await new Promise((ok,ko)=>{const r=base.transaction("taxa").objectStore("taxa").getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});}
+  catch(e){console.warn(e);return [];}
+}
+// ajoute ou complète des fiches sans effacer les informations déjà enregistrées
+async function save(records){
+  if(!records.length)return;
+  try{const base=await db();await new Promise((ok,ko)=>{const t=base.transaction("taxa","readwrite"),s=t.objectStore("taxa");
+    records.forEach(rec=>{const r=s.get(rec.id);r.onsuccess=()=>s.put({...r.result,...rec});});
+    t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error);});}
+  catch(e){console.warn("enregistrement hors ligne impossible",e);}
+}
+const slim=t=>({id:t.id,name:t.name,rank:"species",preferred_common_name:t.preferred_common_name||"",iconic_taxon_name:t.iconic_taxon_name||"",ancestor_ids:t.ancestor_ids||[],observations_count:t.observations_count||0,default_photo:t.default_photo});
+const globalCode=d=>{const s=(d.conservation_statuses||[]).find(x=>x.authority==="IUCN Red List"&&!x.place);return s?String(s.status||"").toUpperCase():"";};
+function fromDetail(d){
+  const r={id:d.id,iucn:globalCode(d)};
+  if(d.wikipedia_summary)r.summary=d.wikipedia_summary;
+  if(d.wikipedia_url)r.wiki=d.wikipedia_url;
+  return r;
+}
+function toTaxon(r){
+  const kingdomKey=iNaturalistKingdomKey(r);
+  return {...r,key:r.id,nubKey:r.id,canonicalName:r.name,scientificName:r.name,rank:"SPECIES",kingdomKey,kingdom:{1:"Animalia",5:"Fungi",6:"Plantae"}[kingdomKey],class:r.iconic_taxon_name,iNaturalistCommonName:r.preferred_common_name,iNaturalistTaxon:r,iucnCode:r.iucn||"",wikipedia_summary:r.summary||"",wikipedia_url:r.wiki||""};
+}
+
+// tout ce qui est consulté en ligne est gardé pour plus tard
+let netDown=false;
+const offline=()=>!navigator.onLine||netDown;
+const visible=()=>!$("catalogue").classList.contains("hidden");
+const baseGet=inatGet;
+inatGet=async function(path,signal){
+  try{
+    const results=await baseGet(path,signal);
+    const taxa=results.map(x=>x.taxon||x).filter(t=>t&&t.rank==="species"&&t.default_photo);
+    save(taxa.map(slim));
+    return results;
+  }catch(error){
+    if(error instanceof TypeError&&!netDown){netDown=true;if(visible())setTimeout(renderSpecies);}
+    throw error;
+  }
+};
+const baseStatus=applyGbifSpeciesStatus;
+applyGbifSpeciesStatus=function(taxon,index,prefix,detail){
+  baseStatus(taxon,index,prefix,detail);
+  if(taxon.iNaturalistTaxon&&!offline())save([{...slim(taxon.iNaturalistTaxon),...fromDetail(detail)}]);
+};
+const AQUA="bt-aquatic-ids";
+const stored=()=>{try{return JSON.parse(localStorage.getItem(AQUA))||{};}catch{return {};}};
+const baseAquatic=aquaticIds;
+aquaticIds=async function(group){
+  const ids=await baseAquatic(group);
+  if(group)try{localStorage.setItem(AQUA,JSON.stringify({...stored(),[group]:ids}));}catch{}
+  return ids;
+};
+
+// ----- catalogue fixe : la même liste avec et sans connexion -----
+const SNAP="bt-catalogue",PER_GROUP=500;
+const snapshot=()=>{try{return JSON.parse(localStorage.getItem(SNAP));}catch{return null;}};
+const baseIucn=gbifIucnCode;
+gbifIucnCode=name=>mode==="local"?Promise.resolve(""):baseIucn(name);
+
+// ----- affichage commun -----
+const SIZE=12;
+let mode="",page=0,pool=[],sourcePage=1,more=false,ticket=0;
+function show(message){
+  const grid=$("gbifBrowseGrid"),pagination=$("gbifBrowsePagination");
+  const slice=pool.slice(page*SIZE,(page+1)*SIZE),requestId=gbifBrowseRequestId,signal=gbifBrowseAbortController.signal;
+  gbifBrowsePage=page;gbifBrowseVisibleTaxa=slice;
+  grid.innerHTML=slice.map(gbifBrowseSpeciesCard).join("");
+  $("gbifBrowseStatus").textContent=message;
+  $("gbifBrowsePageLabel").textContent=`Page ${page+1}`;
+  const last=(page+1)*SIZE>=pool.length&&!more;
+  pagination.hidden=page===0&&last;
+  pagination.querySelector("button:first-child").disabled=page===0;
+  pagination.querySelector("button:last-child").disabled=last;
+  if(mode!=="local"){loadGbifBrowsePhotos(slice,requestId,signal);return;}
+  slice.forEach((taxon,i)=>{
+    const image=$(`gbifPhoto${i}`),photo=taxon.default_photo;
+    if(image&&photo)attachGbifBrowsePhoto(image,{url:photo.medium_url||photo.url,source:`https://www.inaturalist.org/photos/${photo.id}`,credit:photo.attribution||"iNaturalist"},requestId);
+    baseStatus(taxon,i,"browse",{id:taxon.id,name:taxon.name,wikipedia_summary:taxon.summary,wikipedia_url:taxon.wiki,conservation_statuses:taxon.iucn?[{authority:"IUCN Red List",status:taxon.iucn}]:[]});
+  });
+}
+function prepare(){
+  gbifRequestId++;gbifBrowseRequestId++;
+  if(gbifAbortController)gbifAbortController.abort();
+  if(gbifBrowseAbortController)gbifBrowseAbortController.abort();
+  gbifBrowseAbortController=new AbortController();
+  clearTimeout(gbifSearchTimer);gbifBrowsePath=[];
+  $("gbifGrid").innerHTML="";$("gbifBrowseGrid").innerHTML="";
+  $("gbifCatalogSection").classList.add("hidden");
+  $("gbifBrowseSection").classList.remove("hidden");$("gbifBrowseView").classList.remove("hidden");
+  $("gbifBrowsePagination").hidden=true;
+  $("featuredInSearch").innerHTML="";
+  updateCatalogLocationBanner();
+}
+const habitatNames=()=>$("habitatSelect").value==="Tous"?null:HABITATS[$("habitatSelect").value].split("|").map(x=>x.split(":"));
+
+// liste intégrée au fichier : disponible hors ligne même sans téléchargement préalable
+const BUILTIN=`Renard roux|Vulpes vulpes|Mammifère|roux blanc|moyen|forêt prairie montagne
+Écureuil roux|Sciurus vulgaris|Mammifère|roux brun|petit|forêt
+Chevreuil|Capreolus capreolus|Mammifère|brun roux|grand|forêt prairie
+Sanglier|Sus scrofa|Mammifère|brun noir|grand|forêt
+Blaireau européen|Meles meles|Mammifère|gris noir blanc|moyen|forêt prairie
+Hérisson d’Europe|Erinaceus europaeus|Mammifère|brun|petit|prairie forêt
+Marmotte des Alpes|Marmota marmota|Mammifère|brun gris|moyen|montagne
+Chamois|Rupicapra rupicapra|Mammifère|brun|grand|montagne
+Merle noir|Turdus merula|Oiseau|noir brun|petit|forêt prairie
+Rouge-gorge familier|Erithacus rubecula|Oiseau|roux brun gris|petit|forêt prairie
+Mésange charbonnière|Parus major|Oiseau|jaune noir blanc|petit|forêt prairie
+Pie bavarde|Pica pica|Oiseau|noir blanc|moyen|prairie
+Geai des chênes|Garrulus glandarius|Oiseau|brun bleu blanc|moyen|forêt
+Héron cendré|Ardea cinerea|Oiseau|gris blanc|grand|eau douce
+Canard colvert|Anas platyrhynchos|Oiseau|vert brun gris|moyen|eau douce
+Martin-pêcheur d’Europe|Alcedo atthis|Oiseau|bleu roux|petit|eau douce
+Goéland argenté|Larus argentatus|Oiseau|blanc gris|moyen|océan
+Salamandre tachetée|Salamandra salamandra|Amphibien|noir jaune|petit|forêt eau douce montagne
+Grenouille rousse|Rana temporaria|Amphibien|brun roux|petit|eau douce forêt montagne
+Lézard des murailles|Podarcis muralis|Reptile|brun gris|petit|prairie montagne
+Vulcain|Vanessa atalanta|Insecte|noir rouge blanc|petit|prairie forêt
+Paon-du-jour|Aglais io|Insecte|rouge brun bleu|petit|prairie forêt
+Coccinelle à sept points|Coccinella septempunctata|Insecte|rouge noir|petit|prairie
+Frelon européen|Vespa crabro|Insecte|jaune brun roux|petit|forêt
+Coquelicot|Papaver rhoeas|Plante|rouge|moyen|prairie
+Pâquerette|Bellis perennis|Plante|blanc jaune|petit|prairie
+Digitale pourpre|Digitalis purpurea|Plante|rose violet|grand|forêt montagne
+Muguet|Convallaria majalis|Plante|blanc vert|petit|forêt
+Houx|Ilex aquifolium|Plante|vert rouge|grand|forêt
+Gentiane jaune|Gentiana lutea|Plante|jaune|grand|montagne prairie
+Nénuphar blanc|Nymphaea alba|Plante|blanc vert|moyen|eau douce
+Amanite tue-mouches|Amanita muscaria|Champignon|rouge blanc|petit|forêt montagne
+Amanite phalloïde|Amanita phalloides|Champignon|vert blanc jaune|petit|forêt
+Cèpe de Bordeaux|Boletus edulis|Champignon|brun blanc|petit|forêt montagne
+Girolle|Cantharellus cibarius|Champignon|jaune|petit|forêt`.split("\n").map((line,i)=>{
+  const [common,name,type]=line.split("|");
+  const iconic={"Mammifère":"Mammalia","Oiseau":"Aves","Amphibien":"Amphibia","Reptile":"Reptilia","Insecte":"Insecta","Plante":"Plantae","Champignon":"Fungi"}[type];
+  return {id:-1-i,name,rank:"species",preferred_common_name:common,iconic_taxon_name:iconic,ancestor_ids:[type==="Plante"?47126:type==="Champignon"?47170:1],observations_count:0,default_photo:null,builtin:true};
+});
+
+// ----- hors ligne : filtres appliqués aux fiches enregistrées -----
+async function renderLocal(){
+  prepare();const t=++ticket;
+  const group=$("groupSelect").value,term=normalizeLocationName($("search").value),level=threat.value,names=habitatNames();
+  const latins=names&&new Set(names.map(x=>x[1])),aquatic=stored()[group]||[];
+  const all=await readAll();if(t!==ticket)return;
+  const snap=snapshot();
+  let base;
+  if(snap){const ids=new Set(snap.ids);base=all.filter(r=>ids.has(r.id));}
+  else base=[...all,...BUILTIN.filter(b=>!all.some(r=>r.name===b.name))];
+  pool=base.filter(r=>(r.default_photo||r.builtin)&&!species.some(s=>s.latin===r.name)).map(toTaxon).filter(x=>{
+    if(group!=="Toutes"){
+      if(snap){if(!(snap.groups[group]||[]).includes(x.id))return false;}
+      else if(aquaticTaxa[group]){if(!x.ancestor_ids.some(id=>aquatic.includes(id)))return false;}
+      else if(gbifSpeciesCategory(x).group!==group)return false;
+    }
+    return (!term||normalizeLocationName(x.name+" "+x.preferred_common_name).includes(term))&&(!latins||latins.has(x.name))&&(!level||x.iucnCode===level);
+  }).sort((a,b)=>b.observations_count-a.observations_count);
+  more=false;page=0;
+  renderFeaturedInList();
+  const area=catalogueLocationFilter?" La zone de la carte ne s’applique pas hors connexion.":"";
+  show((snap?localMessage():`Catalogue pas encore téléchargé : ${pool.length} espèce(s) disponibles sur cet appareil, en plus des espèces mises en avant.`)+area);
+}
+const localMessage=()=>snapshot()?`Catalogue enregistré le ${snapshot().date} : ${pool.length} espèce(s), en plus des espèces mises en avant.`:`${pool.length} espèce(s) disponibles sur cet appareil.`;
+
+// ----- en ligne : filtre par niveau de menace -----
+async function withStatus(taxa,signal){
+  const out=[];
+  for(let i=0;i<taxa.length;i+=30){
+    const r=await fetch(`https://api.inaturalist.org/v1/taxa/${taxa.slice(i,i+30).map(x=>x.id).join(",")}?locale=fr&include=conservation_statuses`,{signal});
+    if(!r.ok)throw new Error(r.status);
+    const details=(await r.json()).results||[];
+    details.forEach(d=>gbifTaxonDetailsCache.set(d.id,d));
+    taxa.slice(i,i+30).forEach(x=>{const d=details.find(y=>y.id===x.id);if(d)out.push({...slim(x),...fromDetail(d)});});
+  }
+  const missing=out.filter(x=>!x.iucn);
+  for(let i=0;i<missing.length;i+=4)await Promise.all(missing.slice(i,i+4).map(async x=>{x.iucn=await baseIucn(x.name);}));
+  out.forEach(x=>{x.checked=true;});
+  save(out);
+  return out;
+}
+async function threatParams(group,level,pageNumber){
+  const p=new URLSearchParams({csi:level,csa:"IUCN Red List",quality_grade:"research",locale:"fr",per_page:"60",page:String(pageNumber)});
+  const ids={"Animaux":"1","Insectes et araignées":"47158,47119","Végétaux":"47126","Champignons":"47170"}[group];
+  if(ids)p.set("taxon_id",ids);
+  if(group==="Animaux")p.set("without_taxon_id","47158,47119");
+  if(aquaticTaxa[group])p.set("taxon_id",(await aquaticIds(group)).join(","));
+  return p;
+}
+async function fill(need){
+  const t=ticket,signal=gbifBrowseAbortController.signal,level=threat.value,group=$("groupSelect").value,term=$("search").value.trim();
+  for(let turn=0;turn<40&&more&&pool.length<need;turn++){
+    if(turn){$("gbifBrowseStatus").textContent=`Recherche par niveau de menace : ${pool.length} espèce(s) trouvée(s)…`;await new Promise(r=>setTimeout(r,600));}
+    const p=await threatParams(group,level,sourcePage);
+    if(term){p.set("q",term);p.set("search_on","names");}
+    const found=await inatGet("observations/species_counts?"+p,signal);
+    const taxa=found.map(x=>x.taxon).filter(x=>x&&x.rank==="species"&&x.default_photo&&!species.some(s=>s.latin===x.name));
+    const checked=await withStatus(taxa,signal);
+    if(t!==ticket)return;
+    pool.push(...checked.filter(x=>x.iucn===level&&!pool.some(y=>y.id===x.id)).map(toTaxon));
+    sourcePage++;more=found.length===60;
+  }
+}
+const threatMessage=()=>`Niveau « ${LEVELS[threat.value]} » (liste rouge UICN mondiale) : ${pool.length} espèce(s) trouvée(s)${more?" pour l’instant":""}.${catalogueLocationFilter?" La zone de la carte ne s’applique pas à ce filtre.":""}`;
+async function renderThreat(){
+  prepare();const t=++ticket;
+  pool=[];page=0;sourcePage=1;more=true;
+  renderFeaturedInList();
+  $("gbifBrowseStatus").textContent="Recherche par niveau de menace…";
+  try{
+    let names=habitatNames();
+    if(names){
+      const group=$("groupSelect").value,letter={"Animaux":"A","Insectes et araignées":"I","Végétaux":"P","Champignons":"F","Animaux aquatiques":"A","Végétaux aquatiques":"P"}[group];
+      if(letter)names=names.filter(x=>x[0]===letter);
+      const term=normalizeLocationName($("search").value);
+      const taxa=(await inChunks(names,x=>habitatTaxon(x[1]))).filter(Boolean).map(x=>x.iNaturalistTaxon);
+      const checked=await withStatus(taxa,gbifBrowseAbortController.signal);
+      if(t!==ticket)return;
+      pool=checked.filter(x=>x.iucn===threat.value&&(!term||normalizeLocationName(x.name+" "+x.preferred_common_name).includes(term))).map(toTaxon);
+      more=false;
+    }else await fill(SIZE+1);
+    if(t===ticket)show(threatMessage());
+  }catch(error){
+    if(error.name==="AbortError"||t!==ticket)return;
+    console.warn(error);
+    if(error instanceof TypeError){netDown=true;renderLocal();}
+    else $("gbifBrowseStatus").textContent="iNaturalist n’a pas répondu. Touche « Actualiser » pour réessayer.";
+  }
+}
+
+const baseRender=renderSpecies,basePage=changeGbifBrowsePage,baseFeatured=featuredMatching;
+renderSpecies=function(){
+  // la zone de la carte reste interrogée en ligne ; sinon le catalogue fixe sert dans les deux cas
+  mode=offline()||(snapshot()&&!catalogueLocationFilter)?"local":threat.value?"threat":"";
+  if(mode==="local")return void renderLocal();
+  if(mode==="threat")return void renderThreat();
+  ticket++;baseRender();
+};
+changeGbifBrowsePage=async function(delta){
+  if(!mode)return basePage(delta);
+  const next=Math.max(0,page+delta);
+  try{if(mode==="threat"&&more)await fill((next+1)*SIZE+1);}
+  catch(error){console.warn(error);}
+  page=Math.min(next,Math.max(0,Math.ceil(pool.length/SIZE)-1));
+  show(mode==="threat"?threatMessage():localMessage());
+};
+featuredMatching=function(){
+  const level=threat.value,list=baseFeatured();
+  return level?list.filter(s=>((speciesStatus[s.latin]||{}).conservationFull||"").includes(`(${level})`)):list;
+};
+threat.onchange=()=>{gbifPage=0;habitatPage=0;renderSpecies();};
+window.addEventListener("online",()=>{netDown=false;if(visible())renderSpecies();});
+window.addEventListener("offline",()=>{if(visible())renderSpecies();});
+
+// ----- téléchargement du catalogue -----
+const pause=()=>new Promise(r=>setTimeout(r,1000));
+const status=$("offlineStatus"),DONE="bt-catalogue-complet-2";
+let busy=false;
+// enregistrement automatique en arrière-plan, repris à la prochaine visite s'il est interrompu
+async function keepOffline(force){
+  if(busy||!navigator.onLine||(!force&&localStorage.getItem(DONE)))return;
+  busy=true;netDown=false;$("btnOffline").disabled=true;
+  try{
+    if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();
+    const groups={},found=new Map();
+    const names=["Animaux","Insectes et araignées","Végétaux","Champignons","Animaux aquatiques","Végétaux aquatiques"];
+    for(const [i,group] of names.entries()){
+      status.textContent=`Préparation hors ligne, listes : ${i+1} / ${names.length}…`;
+      const p=await threatParams(group,"",1);
+      p.delete("csi");p.delete("csa");p.set("per_page",String(PER_GROUP));
+      const taxa=(await inatGet("observations/species_counts?"+p)).map(x=>x.taxon).filter(t=>t&&t.rank==="species"&&t.default_photo);
+      groups[group]=taxa.map(t=>t.id);
+      taxa.forEach(t=>found.set(t.id,t));
+      await pause();
+    }
+    const list=[...found.values()];
+    await save(list.map(slim));
+    const done=new Set((await readAll()).filter(r=>r.checked).map(r=>r.id));
+    const todo=list.filter(t=>!done.has(t.id));
+    for(let i=0;i<todo.length;i+=30){
+      status.textContent=`Préparation hors ligne, fiches : ${i} / ${todo.length}…`;
+      await withStatus(todo.slice(i,i+30));
+      await pause();
+    }
+    // la liste n'est activée qu'une fois complète
+    localStorage.setItem(SNAP,JSON.stringify({date:new Date().toLocaleDateString("fr-FR"),ids:list.map(t=>t.id),groups}));
+    if(visible())renderSpecies();
+    let photos=0,total=0;
+    const network=navigator.connection||{};
+    // en données mobiles ou en mode économie, les photos attendent le Wi-Fi
+    const wait=!force&&(network.saveData||network.type==="cellular");
+    if(!wait&&"caches" in window&&location.protocol.startsWith("http")){
+      const cache=await caches.open("biotrek-img-v1");
+      const urls=[...list.map(t=>t.default_photo.medium_url||t.default_photo.url),...species.map(s=>s.image)].filter(Boolean);
+      total=urls.length;
+      for(let i=0;i<urls.length;i+=6){
+        status.textContent=`Préparation hors ligne, photos : ${i} / ${total}…`;
+        await Promise.all(urls.slice(i,i+6).map(async u=>{try{if(!await cache.match(u)){const r=await fetch(u,{mode:"cors"});if(!r.ok)return;await cache.put(u,r);}photos++;}catch{}}));
+      }
+    }
+    if(total&&photos===total)localStorage.setItem(DONE,"1");
+    status.textContent=`✓ ${list.length} espèces disponibles hors ligne`+(wait?" (photos au prochain passage en Wi-Fi).":total&&photos===total?", avec leurs photos.":" (certaines photos manquent).");
+  }catch(error){
+    console.warn(error);status.textContent="Préparation hors ligne interrompue : elle reprendra automatiquement.";
+  }
+  busy=false;$("btnOffline").disabled=false;
+}
+$("btnOffline").onclick=()=>{
+  if(!navigator.onLine){status.textContent="Il faut une connexion pour télécharger.";return;}
+  if(confirm("Télécharger le catalogue et ses photos maintenant ? Cela peut représenter quelques centaines de Mo."))keepOffline(true);
+};
+window.addEventListener("load",()=>setTimeout(()=>keepOffline(),3000));
+window.addEventListener("online",()=>setTimeout(()=>keepOffline(),3000));
+})();
+
+// ---------- encadrés bienfaits / méfaits ----------
+(function(){
+// [nom scientifique, bienfaits, méfaits]
+const DATA=[
+["Vulpes vulpes","Consomme beaucoup de petits rongeurs.","Peut attaquer les poulaillers ; peut transmettre des parasites (échinocoque)."],
+["Erinaceus europaeus","Mange des insectes et d’autres invertébrés du jardin.","Peut porter des parasites et des champignons de peau : ne pas le manipuler à mains nues."],
+["Apis mellifera","Pollinise de nombreuses plantes cultivées et sauvages ; produit miel et cire.","Piqûre pouvant provoquer une allergie grave."],
+["Bombus terrestris","Pollinisateur efficace, notamment des tomates.","Peut piquer si on le dérange."],
+["Coccinella septempunctata","Grande consommatrice de pucerons.",""],
+["Formica rufa","Régule des insectes forestiers et brasse le sol.","Mord et projette de l’acide formique."],
+["Vespa crabro","Chasse de nombreux insectes, dont des guêpes.","Piqûre douloureuse, allergie possible."],
+["Vespa velutina","","Espèce envahissante qui chasse les abeilles ; piqûre dangereuse en cas d’allergie."],
+["Ixodes ricinus","","Peut transmettre la maladie de Lyme et d’autres infections."],
+["Aedes albopictus","","Peut transmettre la dengue, le chikungunya et Zika."],
+["Thaumetopoea pityocampa","","Poils très urticants ; dangereuse aussi pour les chiens."],
+["Thaumetopoea processionea","","Poils très urticants ; défolie les chênes."],
+["Bufo bufo","Mange limaces et insectes.","Sécrétions irritantes pour les yeux et la bouche."],
+["Vipera aspis","Régule les rongeurs.","Morsure venimeuse : appeler le 15 ou le 112."],
+["Vipera berus","Régule les rongeurs.","Morsure venimeuse : appeler le 15 ou le 112."],
+["Physalia physalis","","Piqûre très douloureuse, même lorsqu’elle est échouée."],
+["Posidonia oceanica","Produit de l’oxygène, abrite des poissons et protège les plages de l’érosion.",""],
+["Quercus robur","Abrite une très grande diversité d’espèces ; bois apprécié.","Glands et jeunes feuilles toxiques pour certains animaux d’élevage en quantité."],
+["Urtica dioica","Jeunes pousses comestibles une fois cuites ; nourrit des chenilles de papillons.","Poils urticants."],
+["Sambucus nigra","Fleurs et baies mûres cuites utilisées en cuisine ; nourrit les oiseaux.","Baies crues, feuilles et tiges toxiques ; confusion possible avec le sureau yèble."],
+["Taraxacum officinale","Ressource précoce pour les pollinisateurs ; feuilles comestibles.",""],
+["Arnica montana","Utilisée en préparations pour la peau.","Toxique si elle est avalée ; espèce à ne pas cueillir sans vérifier la réglementation."],
+["Digitalis purpurea","A fourni des molécules de médicaments du cœur, dosées en laboratoire.","Mortellement toxique : ne jamais l’utiliser soi-même."],
+["Taxus baccata","A contribué à la mise au point d’un médicament contre le cancer (paclitaxel et dérivés).","Très toxique : presque toute la plante, dont la graine."],
+["Atropa belladonna","Source de l’atropine, utilisée en médecine sous contrôle.","Baies mortelles."],
+["Colchicum autumnale","Source de la colchicine, médicament sur ordonnance.","Mortellement toxique ; confusion avec l’ail des ours."],
+["Convallaria majalis","","Mortellement toxique, y compris l’eau du vase."],
+["Nerium oleander","","Toute la plante est très toxique."],
+["Ilex aquifolium","Abri et nourriture d’hiver pour les oiseaux.","Baies toxiques pour l’humain."],
+["Hedera helix","Fleurs et fruits tardifs précieux pour les insectes et les oiseaux.","Toxique par ingestion ; peut irriter la peau."],
+["Heracleum mantegazzianum","","Sa sève provoque de graves brûlures au soleil."],
+["Ambrosia artemisiifolia","","Pollen très allergisant ; espèce envahissante."],
+["Boletus edulis","Comestible apprécié ; aide les arbres à absorber l’eau et les minéraux.","Risque de confusion : faire contrôler sa cueillette."],
+["Amanita muscaria","Vit en association avec des arbres.","Toxique."],
+["Amanita phalloides","","Mortelle, même en petite quantité."]
+];
+const box=$("modalContent");
+function add(){
+  const latin=box.querySelector(".latin");
+  if(!latin||box.querySelector(".bm"))return;
+  const text=latin.textContent,row=DATA.find(r=>text===r[0]||text.startsWith(r[0]+" "));
+  if(!row)return;
+  const wrap=document.createElement("div");wrap.className="bm";
+  wrap.innerHTML=(row[1]?`<div class="good"><b>🌿 Bienfaits</b>${escapeHtml(row[1])}</div>`:"")+(row[2]?`<div class="bad"><b>⚠️ Méfaits</b>${escapeHtml(row[2])}</div>`:"");
+  latin.after(wrap);
+}
+new MutationObserver(add).observe(box,{childList:true});
+})();
+
+// ---------- bouton actualiser, présent sur tous les onglets ----------
+(function(){
+const KEY="bt-tab",button=document.createElement("button");
+button.type="button";button.id="btnRefresh";button.className="btn small";button.textContent="🔄 Actualiser";
+document.body.append(button);
+button.onclick=()=>{
+  if(!navigator.onLine&&location.protocol.startsWith("http")&&!(navigator.serviceWorker&&navigator.serviceWorker.controller)){alert("Hors connexion : impossible d’actualiser pour le moment.");return;}
+  try{sessionStorage.setItem(KEY,document.querySelector(".page:not(.hidden)").id);}catch{}
+  location.reload();
+};
+window.addEventListener("load",()=>{try{const tab=sessionStorage.getItem(KEY);sessionStorage.removeItem(KEY);if(tab&&tab!=="home")showPage(tab);}catch{}});
+})();
+</script>
+<style>
+.shop-note{border:2px solid #c98a2b;background:#fff6e3;color:#4a3208;border-radius:12px;padding:12px 16px;margin:14px 0;line-height:1.5}
+#materiel .toolbar{flex-wrap:wrap}
+#materiel .toolbar label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.85rem}
+</style>
+<script>
+// ---------- onglet Matériel : conseiller d'équipement + liens d'affiliation Decathlon ----------
+(function(){
+const CHOICES={
+  situation:["Situation",{jour:"Randonnée à la journée",bivouac:"Bivouac (1 à 2 nuits)",trek:"Trek de plusieurs jours",camping:"Camping (accès en voiture)",alpi:"Alpinisme"}],
+  terrain:["Terrain",{plaine:"Plaine et forêt",montagne:"Moyenne montagne",haute:"Haute montagne (rocher, glacier)",neige:"Neige et froid",littoral:"Littoral",humide:"Terrain humide ou boueux",chaud:"Fortes chaleurs"}],
+  niveau:["Expérience",{debutant:"Débutant",inter:"Intermédiaire",confirme:"Confirmé"}],
+  budget:["Budget",{petit:"Petit budget",moyen:"Budget moyen",confort:"Budget confortable"}]
+};
+// [identifiant, nom, rubrique, quand l'afficher, critère petit budget, moyen, confortable]
+const ITEMS=[
+ ["chaussures","Chaussures","Porter",c=>c.situation!=="alpi"&&c.terrain!=="neige"&&c.terrain!=="haute","Semelle crantée et bon maintien","Membrane imperméable et respirante","Légères, durables, adaptées à ton terrain"],
+ ["chaussures_alpi","Chaussures d’alpinisme","Porter",c=>c.situation==="alpi"||c.terrain==="haute","Compatibles avec les crampons (location possible)","Semelle rigide, isolées, compatibles crampons","Légères et précises, compatibles crampons automatiques"],
+ ["chaussures_neige","Chaussures chaudes imperméables","Porter",c=>c.terrain==="neige"&&c.situation!=="alpi","Montantes et imperméables","Isolées, avec semelle accrochante sur la neige","Très isolées, légères, compatibles raquettes"],
+ ["sac_jour","Sac à dos 20 à 30 L","Porter",c=>c.situation==="jour"||c.situation==="camping","Bretelles confortables","Dos ventilé et ceinture ventrale","Léger, réglable, housse de pluie intégrée"],
+ ["sac_gros","Sac à dos 45 à 65 L","Porter",c=>c.situation==="bivouac"||c.situation==="trek","Ceinture ventrale rembourrée","Dos réglable à ta taille","Léger avec bon transfert du poids sur les hanches"],
+ ["sac_alpi","Sac à dos d’alpinisme 30 à 45 L","Porter",c=>c.situation==="alpi","Porte-piolet","Porte-piolet et porte-crampons","Très léger et résistant"],
+ ["veste","Veste imperméable","Vêtements",()=>true,"Coupe-vent et déperlante","Imperméable, coutures étanches, capuche","Très respirante et légère"],
+ ["chaud","Couche chaude","Vêtements",c=>c.terrain!=="chaud","Polaire","Polaire et doudoune compressible","Doudoune très compressible"],
+ ["gants","Bonnet et gants","Vêtements",c=>["montagne","haute","neige"].includes(c.terrain),"Bonnet et gants chauds","Gants coupe-vent","Gants imperméables avec sous-gants"],
+ ["soleil","Protection solaire (casquette, lunettes, crème)","Vêtements",c=>["chaud","haute","neige","littoral","montagne"].includes(c.terrain),"Casquette et lunettes","Lunettes adaptées à la montagne","Lunettes catégorie 4 pour la neige et les glaciers"],
+ ["guetres","Guêtres","Vêtements",c=>["humide","neige","haute"].includes(c.terrain),"Guêtres simples","Imperméables avec passant sous le pied","Respirantes et très résistantes"],
+ ["batons","Bâtons de marche","Porter",c=>c.situation!=="camping"&&c.situation!=="alpi","Télescopiques","Réglage rapide, poignées confortables","Légers, pliables"],
+ ["tente_biv","Tente de bivouac","Dormir",c=>c.situation==="bivouac"||c.situation==="trek","Deux places simple","Double toit, environ 2 kg ou moins","Ultralégère et résistante au vent"],
+ ["tente_camp","Tente de camping","Dormir",c=>c.situation==="camping","Montage facile","Double toit avec auvent","Spacieuse, tenue au vent"],
+ ["duvet","Sac de couchage","Dormir",c=>["bivouac","trek","camping"].includes(c.situation),"Synthétique, température de confort adaptée","Compact, température de confort adaptée","Duvet léger et compressible"],
+ ["matelas","Matelas isolant","Dormir",c=>["bivouac","trek","camping"].includes(c.situation),"Matelas en mousse","Autogonflant","Gonflable isolant et léger"],
+ ["rechaud","Réchaud et popote","Manger et boire",c=>["bivouac","trek","camping"].includes(c.situation),"Réchaud à gaz simple","Popote compacte","Système léger à chauffe rapide"],
+ ["eau","Réserve d’eau","Manger et boire",()=>true,"Gourdes","Poche à eau","Poche à eau et filtre"],
+ ["lampe","Lampe frontale","Sécurité",()=>true,"À piles","Rechargeable","Puissante, longue autonomie"],
+ ["secours","Trousse de secours et couverture de survie","Sécurité",()=>true,"Kit de base","Kit complet avec tire-tique","Kit complet compact et étanche"],
+ ["orientation","Carte, boussole, batterie externe","Sécurité",c=>c.situation!=="camping","Carte papier et boussole","Ajoute une batterie externe","Ajoute un GPS ou une balise de détresse"],
+ ["casque","Casque","Sécurité",c=>c.situation==="alpi","Casque certifié","Certifié et ventilé","Certifié et très léger"],
+ ["baudrier","Baudrier, longe et mousquetons","Sécurité",c=>c.situation==="alpi","Matériel certifié CE / UIAA","Baudrier réglable certifié","Léger et certifié"],
+ ["crampons","Crampons et piolet","Sécurité",c=>(c.situation==="alpi"||c.terrain==="haute")&&c.situation!=="camping","Modèles de randonnée glaciaire (location possible)","Polyvalents","Légers et techniques"],
+ ["corde","Corde","Sécurité",c=>c.situation==="alpi"&&c.niveau!=="debutant","Certifiée, longueur selon la course","Traitée contre l’humidité","Fine, légère, traitée"],
+ ["avalanche","DVA, pelle et sonde","Sécurité",c=>c.terrain==="neige"&&c.situation!=="camping","Location possible : à trois, ils vont ensemble","DVA numérique, pelle et sonde","DVA à trois antennes, pelle et sonde robustes"],
+ ["mouillage","Sacs étanches","Porter",c=>["humide","littoral","neige"].includes(c.terrain),"Sacs plastique solides","Sacs étanches","Sacs étanches légers"]
+];
+// ⚠️ LIENS D'AFFILIATION DECATHLON : pour chaque article, colle jusqu'à 3 liens entre les guillemets
+// dans l'ordre : [petit budget, budget moyen, budget confortable]
+const LINKS={
+  chaussures:["","",""], chaussures_alpi:["","",""], chaussures_neige:["","",""],
+  sac_jour:["","",""], sac_gros:["","",""], sac_alpi:["","",""],
+  veste:["","",""], chaud:["","",""], gants:["","",""], soleil:["","",""], guetres:["","",""], batons:["","",""],
+  tente_biv:["","",""], tente_camp:["","",""], duvet:["","",""], matelas:["","",""], rechaud:["","",""], eau:["","",""],
+  lampe:["","",""], secours:["","",""], orientation:["","",""], casque:["","",""], baudrier:["","",""],
+  crampons:["","",""], corde:["","",""], avalanche:["","",""], mouillage:["","",""]
+};
+const valid=url=>/^https:\/\//i.test(url);
+const active=Object.values(LINKS).flat().some(valid);
+function advice(c){
+  const out=[];
+  if(c.niveau==="debutant")out.push("Débutant : commence par des sorties courtes, sur sentier balisé, et préviens un proche de ton itinéraire. Loue ou emprunte avant d’acheter le matériel coûteux.");
+  if(c.niveau==="inter")out.push("Vérifie la météo, prévois un itinéraire de repli et teste ton matériel avant de partir.");
+  if(c.niveau==="confirme")out.push("Même avec de l’expérience : contrôle l’état du matériel de sécurité et laisse ton itinéraire à un proche.");
+  if(c.situation==="alpi"||c.terrain==="haute")out.push(c.niveau==="debutant"?"⚠️ Haute montagne et alpinisme : pars avec un guide ou un club. Le matériel ne remplace pas la formation.":"⚠️ En haute montagne, ne pars pas seul et maîtrise l’encordement et le sauvetage en crevasse.");
+  if(c.terrain==="neige")out.push("⚠️ Sur neige, consulte le bulletin d’avalanche. Le DVA, la pelle et la sonde ne servent que si tu sais les utiliser.");
+  if(c.terrain==="chaud")out.push("Fortes chaleurs : emporte beaucoup d’eau et évite les heures les plus chaudes.");
+  if(c.terrain==="littoral")out.push("Littoral : vérifie les horaires des marées.");
+  if(c.situation==="bivouac"||c.situation==="trek")out.push("Vérifie la réglementation du bivouac sur le lieu choisi.");
+  return out;
+}
+const section=document.createElement("section");
+section.id="materiel";section.className="page hidden";
+section.innerHTML=`<div class="sectionhead"><div><h2>Mon équipement</h2><p>Choisis ta sortie pour obtenir une liste adaptée.</p></div></div>`+
+ (active?`<div class="shop-note" role="note"><b>ℹ️ Liens affiliés :</b> en achetant via un lien de cette page, BioTrek reçoit une petite partie du montant, <b>sans aucun surcoût pour toi</b>.</div>`:"")+
+ `<div class="panel"><div class="toolbar">${Object.entries(CHOICES).map(([key,[label,values]])=>`<label>${label}<select data-key="${key}">${Object.entries(values).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`).join("")}</div></div><div id="gearResult" aria-live="polite"></div>`;
+document.querySelector("main").append(section);
+const selects=[...section.querySelectorAll("select")],result=section.querySelector("#gearResult");
+const KEY="bt-materiel";
+try{const saved=JSON.parse(localStorage.getItem(KEY))||{};selects.forEach(s=>{if(CHOICES[s.dataset.key][1][saved[s.dataset.key]])s.value=saved[s.dataset.key];});}catch{}
+function render(){
+  const c=Object.fromEntries(selects.map(s=>[s.dataset.key,s.value])),tier={petit:0,moyen:1,confort:2}[c.budget];
+  try{localStorage.setItem(KEY,JSON.stringify(c));}catch{}
+  const chosen=ITEMS.filter(i=>i[3](c)),groups=[...new Set(chosen.map(i=>i[2]))];
+  result.innerHTML=`<div class="safety">${advice(c).map(escapeHtml).join("<br>")}</div>`+groups.map(g=>`<div class="panel extra"><h3>${g}</h3><div class="xgrid">${chosen.filter(i=>i[2]===g).map(([id,name,,,...tips])=>{
+    const url=(LINKS[id]||[])[tier]||"";
+    return `<div class="xcard"><h4>${escapeHtml(name)}</h4><p>${escapeHtml(tips[tier])}</p>${valid(url)?`<a class="btn small" href="${escapeHtml(url)}" target="_blank" rel="sponsored noopener noreferrer">Voir chez Decathlon ↗</a>`:"<i>Lien bientôt disponible</i>"}</div>`;
+  }).join("")}</div></div>`).join("");
+}
+selects.forEach(s=>s.onchange=render);render();
+const tab=document.createElement("button");
+tab.dataset.page="materiel";tab.textContent="Matériel";tab.onclick=()=>showPage("materiel");
+document.querySelector('nav button[data-page="sac"]').after(tab);
+})();
+</script>
+
 <!-- ... tout le reste de ton site est au-dessus ... -->
 
     <footer class="site-footer">
