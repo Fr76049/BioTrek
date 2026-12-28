@@ -9771,13 +9771,51 @@ header nav{overflow:visible}
 .bt-share summary{cursor:pointer;font-weight:700;font-size:1.05rem}
 .bt-share[open] summary{margin-bottom:12px}
 @media(prefers-reduced-motion:reduce){.bt-fx,.bt-avatar[class*="fr-"]{animation:none!important}}
+
+/* ===== contours animés, rareté, saisons ===== */
+.bt-ring{position:relative;display:inline-grid;place-items:center;flex:none;margin:12px;vertical-align:middle;line-height:0}
+.bt-ring>.bt-avatar{line-height:1}
+.bt-ring>.bt-avatar[class*="fr-"]{box-shadow:0 0 0 2px var(--b),0 0 12px var(--a)!important;margin:0;animation:none}
+.bt-ring>svg{position:absolute;left:-20%;top:-20%;width:140%;height:140%;overflow:visible;pointer-events:none;z-index:1}
+.bt-ring svg *{vector-effect:none}
+.bt-who .bt-ring{margin:7px}
+.bt-portrait .bt-ring{margin:0;display:grid;width:104px}
+.bt-quest .bt-ring{margin:18px auto;display:grid;width:60px}
+.bt-portrait .bt-pen{z-index:3}
+.fr-unique{--a:#1f7a4d;--b:#d9f7a6}
+.k-spin{animation:k-spin 14s linear infinite}
+.k-back{animation:k-spin 9s linear infinite reverse}
+.k-pulse{animation:k-pulse 2.4s ease-in-out infinite}
+.k-twinkle{animation:k-twinkle 1.8s ease-in-out infinite}
+.k-sway{transform-box:fill-box;transform-origin:center;animation:k-sway 3s ease-in-out infinite alternate}
+.k-rise{animation:k-rise 2.8s ease-in infinite}
+.k-dash{stroke-dasharray:24 12;animation:k-dash 2.5s linear infinite}
+@keyframes k-spin{to{transform:rotate(360deg)}}
+@keyframes k-pulse{50%{transform:scale(1.07);opacity:.75}}
+@keyframes k-twinkle{50%{opacity:.2}}
+@keyframes k-sway{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes k-rise{from{opacity:1}to{transform:translateY(-34px);opacity:0}}
+@keyframes k-dash{to{stroke-dashoffset:-72}}
+.bt-rar{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:700;color:#fff}
+.r-commun{background:#5f6b64}.r-rare{background:#1f6fb2}.r-epique{background:#7a3fb0}.r-legendaire{background:#9a6400}.r-unique{background:#14603b}
+.bt-quest{border:2px solid #d5ddd7}
+.bt-quest.q-rare{border-color:#1f6fb2}.bt-quest.q-epique{border-color:#7a3fb0}.bt-quest.q-legendaire{border-color:#c48a12;box-shadow:0 0 16px #e6ae5588}
+.bt-season{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.bt-season i{position:absolute;top:-8%;font-style:normal;line-height:1;margin:0;padding:0;animation:s-fall linear infinite}
+.bt-season svg{position:absolute;left:0;bottom:-1px;width:100%;height:22%;max-height:34px}
+.s-hiver i{background:#fff;border-radius:50%;box-shadow:0 0 4px #fff,0 0 2px #7aa}
+.s-ete i{background:#ffe680;border-radius:50%;box-shadow:0 0 8px 2px #ffd94a;animation-name:s-float}
+@keyframes s-fall{0%{top:-8%;transform:translateX(0) rotate(0)}50%{transform:translateX(18px) rotate(160deg)}100%{top:104%;transform:translateX(-6px) rotate(320deg)}}
+@keyframes s-float{0%{top:104%;opacity:0}30%,70%{opacity:1}50%{transform:translateX(16px)}100%{top:-8%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.bt-ring *{animation:none!important}.bt-season i{display:none}}
 </style>
 <script>
 // ▼▼▼ À REMPLIR (voir le guide d'installation) ▼▼▼
 const BIOTREK_CONFIG = {
   SUPABASE_URL: "https://nnimbqxmffwljsizruef.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_DHjfefks6WGe2NSmnL2xBw_s5e7nD1G",  // clé publique : jamais la clé secret / service_role
-  CONTACT_EMAIL: "BioTrek.fr76049@gmail.com"
+  CONTACT_EMAIL: "BioTrek.fr76049@gmail.com",
+  OWNER_ID: ""  // ton identifiant (affiché dans « Mon compte ») : le contour unique ne sera porté que par toi
 };
 // ▲▲▲
 (function(){
@@ -9880,8 +9918,52 @@ async function setUser(next,event){
   if(["communaute","compte","profil","moderation","defis"].includes(current))render(current);
 }
 const imageUrl=path=>path?db.storage.from("media").getPublicUrl(path).data.publicUrl:"";
-const frameClass=p=>p?.frame?` fr-${esc(p.frame)}`:"";
-const avatar=p=>p?.avatar_path?`<img class="bt-avatar${frameClass(p)}" src="${esc(imageUrl(p.avatar_path))}" alt="">`:`<span class="bt-avatar${frameClass(p)}" aria-hidden="true">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
+/* ----- contours ----- */
+const NAMES={feuille:"Couronne de fougères",riviere:"Torrent vivant",soleil:"Zénith",sommet:"Cime des neiges",aurore:"Voile boréal",etoiles:"Voie lactée",corail:"Récif",lave:"Cœur de volcan",glacier:"Givre éternel",or:"Laurier d’or",unique:"Canopée du Gardien"};
+const RARITY={feuille:"commun",riviere:"commun",soleil:"rare",sommet:"rare",corail:"rare",glacier:"epique",etoiles:"epique",aurore:"epique",lave:"legendaire",or:"legendaire",unique:"unique",fx_neige:"commun",fx_lucioles:"rare",fx_papillons:"epique",fx_etoiles:"legendaire"};
+const RLABEL={commun:"Commun",rare:"Rare",epique:"Épique",legendaire:"Légendaire",unique:"Unique"},RORDER=Object.keys(RLABEL);
+const badge=id=>`<span class="bt-rar r-${RARITY[id]||"commun"}">${RLABEL[RARITY[id]||"commun"]}</span>`;
+const turn=(n,shape,r=0)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${i*360/n+r})">${shape(i)}</g>`).join("");
+const dl=s=>`style="animation-delay:-${s}s"`;
+const leaf=(c,i)=>`<path class="k-sway" ${dl(i*.3)} d="M0-52C10-55 12-65 4-72C-5-66-8-58 0-52Z" fill="${c}"/>`;
+const star=(x,y,k,c,d)=>`<path class="k-twinkle" ${dl(d)} transform="translate(${x} ${y}) scale(${k})" d="M0-8L2-2L8 0L2 2L0 8L-2 2L-8 0L-2-2Z" fill="${c}"/>`;
+const circle=(r,c,w,x="")=>`<circle r="${r}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`;
+const ART={
+  feuille:()=>circle(53,"#3f7d3a",2)+turn(14,i=>leaf(i%2?"#4c9a4c":"#9ccc5c",i)),
+  riviere:()=>`<g class="k-spin">${circle(55,"#2f86c8",5,'class="k-dash"')}</g><g class="k-back">${circle(61,"#8fe0e6",3,'stroke-dasharray="40 18 8 18"')}</g>`+turn(3,i=>`<circle class="k-pulse" ${dl(i)} cy="-64" r="3" fill="#8fe0e6"/>`),
+  soleil:()=>`<g class="k-spin">${turn(16,i=>`<path d="M-4-54L0-${i%2?64:72}L4-54Z" fill="${i%2?"#ffd23f":"#f2901d"}"/>`)}</g><g class="k-pulse">${circle(53,"#ffe37a",4)}</g>`,
+  sommet:()=>circle(53,"#6d7f99",4)+`<path d="M-58 22L-38 44L-26 34L0 66L22 40L34 50L58 22Q40 62 0 70Q-40 62-58 22Z" fill="#6d7f99"/><path d="M-9 55L0 66L9 55L3 58L0 54L-4 59Z M-45 37L-38 44L-32 39Z" fill="#fff"/><g class="k-spin">${turn(7,i=>`<circle cy="-${60+i%3*4}" r="${2+i%2}" fill="#eef6ff" stroke="#8fa6c4"/>`)}</g>`,
+  corail:()=>circle(53,"#ffc2a8",3)+[-62,-34,0,34,62].map((a,i)=>`<g transform="rotate(${180+a})"><path class="k-sway" ${dl(i*.6)} d="M0-52V-70M0-59L-8-68M0-62L8-72" fill="none" stroke="${i%2?"#ff8f70":"#e8495a"}" stroke-width="4" stroke-linecap="round"/></g>`).join("")+[-50,-20,30,52].map((x,i)=>`<circle class="k-rise" ${dl(i*.7)} cx="${x}" cy="${-20-i*6}" r="${2+i%3}" fill="none" stroke="#4fc3d9" stroke-width="1.5"/>`).join(""),
+  glacier:()=>circle(53,"#4fb4d8",3)+turn(12,i=>`<path class="k-twinkle" ${dl(i*.15)} d="M-6-52L0-${i%3?63:76}L6-52Z" fill="#dff8ff" stroke="#4fb4d8"/>`)+star(48,-48,1.1,"#fff",.4)+star(-52,40,.9,"#fff",1.2),
+  etoiles:()=>circle(55,"#26306b",7)+circle(60,"#8d97e0",1,'stroke-dasharray="1 7"')+[[0,-58,1],[50,-30,.7],[55,28,1.1],[12,56,.6],[-44,40,1],[-57,-14,.7],[-30,-50,.6]].map((p,i)=>star(p[0],p[1],p[2],"#ffd75e",i*.4)).join("")+`<g class="k-back"><path d="M0-66A66 66 0 0 1 46-47" fill="none" stroke="#fff3b0" stroke-width="2" stroke-linecap="round"/><circle cx="46" cy="-47" r="3" fill="#fff"/></g>`,
+  aurore:()=>[["#4fe0b0","k-spin",56,0],["#8a4fd0","k-back",60,40],["#5ab8ff","k-spin",64,80]].map(([c,k,r,a])=>`<g class="${k}"><ellipse class="k-pulse" rx="${r}" ry="${r-7}" transform="rotate(${a})" fill="none" stroke="${c}" stroke-width="4" opacity=".75"/></g>`).join(""),
+  lave:()=>circle(54,"#7a1712",6)+turn(14,i=>`<path class="k-pulse" ${dl(i*.21)} d="M-8-52Q-10-62 ${i%2?3:-3}-${i%3?68:77}Q1-63 8-52Z" fill="${i%2?"#ff9a2e":"#e0341c"}"/>`)+`<g class="k-spin">${circle(54,"#ffd23f",2,'class="k-dash"')}</g>`+[-44,-22,4,28,46].map((x,i)=>`<circle class="k-rise" ${dl(i*.55)} cx="${x}" cy="-44" r="2.5" fill="#ffb02e"/>`).join(""),
+  or:()=>circle(53,"#b8860b",3)+circle(57,"#ffe58a",1.5)+[1,-1].map(m=>`<g transform="scale(${m} 1)">${Array.from({length:8},(_,i)=>`<g transform="rotate(${165-i*17})">${leaf(i%2?"#e8b923":"#b8860b",i)}</g>`).join("")}</g>`).join("")+`<path class="k-pulse" d="M-13-58L-16-76L-6-68L0-80L6-68L16-76L13-58Z" fill="#ffd23f" stroke="#8a6200" stroke-width="1.5"/><g class="k-spin">${star(0,-62,1.2,"#fff",0)}${star(0,62,.9,"#fff",.9)}</g>`,
+  unique:()=>`<g class="k-back">${circle(65,"#d9f7a6",1,'stroke-dasharray="2 9"')}</g>`+circle(54,"#5b3a1e",5)+`<g class="k-spin">${circle(54,"#2e8b57",2.5,'class="k-dash"')}</g>`+turn(18,i=>leaf(["#1f7a4d","#57b35a","#a8d65c"][i%3],i))+[45,135,225,315].map((a,i)=>`<g transform="rotate(${a}) translate(0 -60)"><g class="k-pulse" ${dl(i*.5)}>${turn(5,()=>`<ellipse cy="-5" rx="3.5" ry="5.5" fill="#fff" stroke="#e79ab5"/>`)}<circle r="3" fill="#f2b32b"/></g></g>`).join("")+`<g class="k-spin">${turn(5,i=>`<circle class="k-twinkle" ${dl(i*.35)} cy="-74" r="3" fill="#fff27a" stroke="#c9a400"/>`)}</g><g transform="translate(0 61)"><path class="k-sway" d="M0 0C-8-12-24-8-18 2C-14 10-4 6 0 0C4 6 14 10 18 2C24-8 8-12 0 0Z" fill="#3aa6d0" stroke="#10384a"/></g>`
+};
+const ring=(id,html)=>ART[id]?`<span class="bt-ring">${html}<svg viewBox="-70 -70 140 140" aria-hidden="true">${ART[id]()}</svg></span>`:html;
+const isOwner=id=>Boolean(id)&&(cfg.OWNER_ID?id===cfg.OWNER_ID:(isMod&&id===user?.id));
+// le contour unique ne vient jamais de la base : il est réservé à ton identifiant
+const frameOf=p=>p?.frame&&p.frame!=="unique"&&ART[p.frame]?p.frame:(isOwner(p?.id)?"unique":"");
+const avatar=p=>{const f=frameOf(p),c=f?` fr-${f}`:"";return ring(f,p?.avatar_path?`<img class="bt-avatar${c}" src="${esc(imageUrl(p.avatar_path))}" alt="">`:`<span class="bt-avatar${c}" aria-hidden="true">${esc((p?.username||"?")[0].toUpperCase())}</span>`);};
+/* ----- saisons (dates astronomiques, hémisphère nord ou sud selon le fuseau) ----- */
+function season(){
+  const d=new Date(),n=(d.getMonth()+1)*100+d.getDate();
+  let k=n>=1221||n<320?0:n<621?1:n<922?2:3;
+  const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"";
+  if(/^(Australia|Antarctica)\/|Argentina|America\/(Santiago|Montevideo|Sao_Paulo)|Pacific\/Auckland|Africa\/(Johannesburg|Maputo)|Indian\/(Reunion|Antananarivo)/.test(zone))k=(k+2)%4;
+  return ["hiver","printemps","ete","automne"][k];
+}
+function seasonLayer(){
+  const k=season(),icons={printemps:["🌸","🌼","🌸"],automne:["🍂","🍁","🍃"]}[k],count=k==="hiver"?38:k==="ete"?18:14;
+  const flakes=Array.from({length:count},(_,i)=>{const size=k==="hiver"?3+i%5:4+i%3;return `<i style="left:${(i*61)%100}%;animation-duration:${5+i%6}s;animation-delay:-${(i*1.7)%11}s;${icons?`font-size:${11+i%4*3}px`:`width:${size}px;height:${size}px`}">${icons?icons[i%3]:""}</i>`;}).join("");
+  const hill=(d,c)=>`<path d="${d}V40H0Z" fill="${c}"/>`,wave="M0 22Q40 6 90 18T190 16Q240 2 300 20T400 14";
+  const ground={hiver:hill(wave,"#fff")+hill("M0 30Q60 20 130 30T270 27T400 30","#dcecf7"),
+    printemps:hill(wave,"#6fae4f")+Array.from({length:14},(_,i)=>`<circle cx="${12+i*29}" cy="${24+i*7%11}" r="3.5" fill="${["#fff","#ffb3cd","#ffe25c"][i%3]}"/>`).join(""),
+    ete:hill(wave,"#d9b44a")+hill("M0 30Q60 18 130 31T270 25T400 30","#8a9a3c"),
+    automne:hill(wave,"#b5641f")+hill("M0 30Q60 19 130 30T270 26T400 31","#8c3f1b")}[k];
+  return `<div class="bt-season s-${k}" aria-hidden="true">${flakes}<svg viewBox="0 0 400 40" preserveAspectRatio="none">${ground}</svg></div>`;
+}
 const needLogin=()=>{alert("Connecte-toi ou crée un compte pour faire cela.");showPage("compte");};
 const fail=error=>{if(error){console.warn(error);alert("Action impossible : "+(error.message||"erreur inconnue"));}return Boolean(error);};
 async function shrink(file,max){
@@ -9914,7 +9996,7 @@ function renderAccount(){
     return;
   }
   if(user){
-    accountBox.innerHTML=`<div class="panel bt-box"><p>Connecté en tant que <b>${esc(profile?.username||"")}</b> (${esc(user.email||"")}).</p><button type="button" class="btn" data-a="profile">Personnaliser mon profil</button><button type="button" class="reset-map" data-a="out">Se déconnecter</button><button type="button" class="bt-link" data-a="delete">Supprimer mon compte et mes publications</button></div>`;
+    accountBox.innerHTML=`<div class="panel bt-box"><p>Connecté en tant que <b>${esc(profile?.username||"")}</b> (${esc(user.email||"")}).</p>${isMod?`<p>Ton identifiant (à coller dans OWNER_ID) : <code>${esc(user.id)}</code></p>`:""}<button type="button" class="btn" data-a="profile">Personnaliser mon profil</button><button type="button" class="reset-map" data-a="out">Se déconnecter</button><button type="button" class="bt-link" data-a="delete">Supprimer mon compte et mes publications</button></div>`;
     accountBox.querySelector('[data-a="profile"]').onclick=()=>showPage("profil");
     accountBox.querySelector('[data-a="out"]').onclick=()=>db.auth.signOut();
     accountBox.querySelector('[data-a="delete"]').onclick=async()=>{
@@ -9965,7 +10047,9 @@ async function renderProfile(){
   const won=((await db.from("unlocked_frames").select("frame")).data||[]).map(f=>f.frame),owned=won.filter(f=>FRAMES[f]),effects=won.filter(f=>EFFECTS[f]);
   const banner=profile.banner_path?` style="background-image:url('${esc(imageUrl(profile.banner_path))}')"`:"";
   const icons=EFFECTS[profile.effect]?.[1];
-  const leaves=icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):["🍃","🍂","🍃","🌿"].map((l,i)=>`<span class="bt-leaf" aria-hidden="true" style="left:${12+i*24}%;animation-delay:${i*2.1}s">${l}</span>`).join("");
+  const byRarity=(a,b)=>RORDER.indexOf(RARITY[a])-RORDER.indexOf(RARITY[b]);
+  owned.sort(byRarity);effects.sort(byRarity);
+  const leaves=seasonLayer()+(icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):"");
   profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"${banner}>${leaves}</div>
   <div class="bt-portrait">${avatar(profile)}<button type="button" class="bt-pen" aria-label="Modifier mon profil" aria-expanded="false" title="Modifier mon profil">✏️</button></div>
   <h3 class="bt-name">${esc(profile.username)}</h3><p class="bt-bio">${esc(profile.bio||"Ajoute une bio avec le crayon ✏️")}</p>
@@ -9974,8 +10058,8 @@ async function renderProfile(){
   <label>Bio (300 caractères)<textarea class="field" name="bio" maxlength="300">${esc(profile.bio)}</textarea></label>
   <label>Photo de profil<input class="field" type="file" name="avatar" accept="image/*"></label>
   <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
-  <label>Contour<select class="field" name="frame"><option value="">Aucun</option>${owned.map(f=>`<option value="${f}"${profile.frame===f?" selected":""}>${FRAMES[f]}</option>`).join("")}</select></label>
-  <label>Effet de bannière<select class="field" name="effect"><option value="">Feuilles (de base)</option>${effects.map(f=>`<option value="${f}"${profile.effect===f?" selected":""}>${EFFECTS[f][0]}</option>`).join("")}</select></label>
+  <label>Contour<select class="field" name="frame"><option value="">${isOwner(user.id)?"Canopée du Gardien (unique)":"Aucun"}</option>${owned.map(f=>`<option value="${f}"${profile.frame===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
+  <label>Effet de bannière<select class="field" name="effect"><option value="">Saison seule</option>${effects.map(f=>`<option value="${f}"${profile.effect===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
   <div class="panel extra"><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
   const pen=profileBox.querySelector(".bt-pen");
@@ -9998,15 +10082,16 @@ async function renderProfile(){
 /* ----- défis ----- */
 const QUESTS={posts:n=>`Publie ${n} photo${n>1?"s":""} de sortie`,comments:n=>`Commente ${n} photos d’autres membres`,likes:n=>`Aime ${n} photos d’autres membres`,
   received:n=>`Reçois ${n} likes`,places:n=>`Publie des photos de ${n} lieux différents (remplis « Lieu »)`,days:n=>`Publie des photos ${n} jours différents`};
+const SAFETY='<div class="safety" role="note">⚠️ <b>Ta vie est plus précieuse que des pixels.</b> Ne te mets jamais en danger pour obtenir un contour ou un effet : reste sur les sentiers, renonce si la météo ou le terrain est risqué, et ne t’approche pas d’un animal ou d’un bord pour une photo. En cas d’urgence : 112.</div>';
 async function renderQuests(){
-  if(!user){questBox.innerHTML='<div class="panel"><p>Connecte-toi pour relever les défis.</p><button type="button" class="btn small">Se connecter</button></div>';questBox.querySelector("button").onclick=()=>showPage("compte");return;}
+  if(!user){questBox.innerHTML=SAFETY+'<div class="panel"><p>Connecte-toi pour relever les défis.</p><button type="button" class="btn small">Se connecter</button></div>';questBox.querySelector("button").onclick=()=>showPage("compte");return;}
   const {data,error}=await db.rpc("my_challenges");
   if(error){console.warn(error);questBox.innerHTML=offline();return;}
   const card=q=>{
     const fx=EFFECTS[q.reward],worn=profile?.[fx?"effect":"frame"]===q.reward;
-    return `<div class="bt-quest">${fx?`<div class="bt-reward" aria-hidden="true">${fx[1]}</div><h4>Effet ${fx[0]}</h4>`:`<span class="bt-avatar fr-${esc(q.reward)}" aria-hidden="true">🥾</span><h4>Contour ${FRAMES[q.reward]||""}</h4>`}<p>${QUESTS[q.kind]?.(q.goal)||""}</p><progress max="${q.goal}" value="${q.done}"></progress><p>${q.done} / ${q.goal}</p>${q.unlocked?`<button type="button" class="btn small" data-r="${esc(q.reward)}"${worn?" disabled":""}>${worn?"✓ Activé":"🎉 Gagné : l’utiliser"}</button>`:`<small>Jusqu’au ${new Date(new Date(q.ends_at)-1).toLocaleDateString("fr-FR",{day:"numeric",month:"long",timeZone:"Europe/Paris"})}</small>`}</div>`;
+    return `<div class="bt-quest q-${RARITY[q.reward]||"commun"}">${badge(q.reward)}${fx?`<div class="bt-reward" aria-hidden="true">${fx[1]}</div><h4>Effet ${fx[0]}</h4>`:`${ring(q.reward,`<span class="bt-avatar fr-${esc(q.reward)}" aria-hidden="true">🥾</span>`)}<h4>Contour ${NAMES[q.reward]||""}</h4>`}<p>${QUESTS[q.kind]?.(q.goal)||""}</p><progress max="${q.goal}" value="${q.done}"></progress><p>${q.done} / ${q.goal}</p>${q.unlocked?`<button type="button" class="btn small" data-r="${esc(q.reward)}"${worn?" disabled":""}>${worn?"✓ Activé":"🎉 Gagné : l’utiliser"}</button>`:`<small>Jusqu’au ${new Date(new Date(q.ends_at)-1).toLocaleDateString("fr-FR",{day:"numeric",month:"long",timeZone:"Europe/Paris"})}</small>`}</div>`;
   };
-  questBox.innerHTML=[["week","📅 Défis de la semaine"],["month","🗓️ Défis du mois"]].map(([period,title])=>`<div class="panel extra"><h3>${title}</h3><div class="bt-quests">${data.filter(q=>q.period===period).map(card).join("")}</div></div>`).join("");
+  questBox.innerHTML=SAFETY+[["week","📅 Défis de la semaine"],["month","🗓️ Défis du mois"]].map(([period,title])=>`<div class="panel extra"><h3>${title}</h3><div class="bt-quests">${data.filter(q=>q.period===period).sort((a,b)=>RORDER.indexOf(RARITY[a.reward])-RORDER.indexOf(RARITY[b.reward])).map(card).join("")}</div></div>`).join("");
   questBox.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{
     const reward=b.dataset.r;
     const res=await db.from("profiles").update({[EFFECTS[reward]?"effect":"frame"]:reward}).eq("id",user.id).select().single();
@@ -10016,8 +10101,8 @@ async function renderQuests(){
 
 /* ----- fil de photos ----- */
 async function renderFeed(){
-  feedBox.innerHTML=`<div class="panel">${user?`<details class="bt-share"${shareOpen?" open":""}><summary>📤 Partager une photo</summary><form class="bt-box" id="btPost"><label>Ta photo<input class="field" type="file" name="file" accept="image/*" required></label><label>Légende<input class="field" name="caption" maxlength="500"></label><label>Lieu (facultatif, reste vague pour les espèces fragiles)<input class="field" name="place" maxlength="80"></label><button class="btn">Publier</button><p class="gbif-status" role="status"></p></form></details>`:`<p>Connecte-toi pour publier, aimer et commenter.</p><button type="button" class="btn small" id="btLogin">Se connecter</button>`}</div>
-  <div class="row"><button type="button" class="${view==="grid"?"btn small":"reset-map"}" data-v="grid">▦ Grille</button><button type="button" class="${view==="swipe"?"btn small":"reset-map"}" data-v="swipe">⇆ Swipe</button></div>${view==="swipe"?'<div class="safety" role="note">⚠️ Veillez à ce que les personnes visibles et reconnaissables sur vos photos soient consentantes.</div>':""}<div id="btFeed"><p class="gbif-status">Chargement…</p></div>`;
+  feedBox.innerHTML=`<div class="panel">${user?`<details class="bt-share"${shareOpen?" open":""}><summary>📤 Partager une photo</summary><form class="bt-box" id="btPost"><div class="safety" role="note">⚠️ Veillez à ce que les personnes visibles et reconnaissables sur vos photos soient consentantes.</div><label>Ta photo<input class="field" type="file" name="file" accept="image/*" required></label><label>Légende<input class="field" name="caption" maxlength="500"></label><label>Lieu (facultatif, reste vague pour les espèces fragiles)<input class="field" name="place" maxlength="80"></label><button class="btn">Publier</button><p class="gbif-status" role="status"></p></form></details>`:`<p>Connecte-toi pour publier, aimer et commenter.</p><button type="button" class="btn small" id="btLogin">Se connecter</button>`}</div>
+  <div class="row"><button type="button" class="${view==="grid"?"btn small":"reset-map"}" data-v="grid">▦ Grille</button><button type="button" class="${view==="swipe"?"btn small":"reset-map"}" data-v="swipe">⇆ Swipe</button></div><div id="btFeed"><p class="gbif-status">Chargement…</p></div>`;
   feedBox.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;swipeIndex=0;renderFeed();});
   if(el("btLogin"))el("btLogin").onclick=()=>showPage("compte");
   const share=feedBox.querySelector(".bt-share");
@@ -10045,7 +10130,7 @@ async function renderFeed(){
   const grid=make('<div class="photo-grid"></div>');grid.append(...posts.map(card));target.replaceChildren(grid);
 }
 const likeCount=p=>p.likes?.[0]?.count||0,commentCount=p=>p.comments?.[0]?.count||0;
-const inner=p=>`<img src="${esc(imageUrl(p.image_path))}" alt="${esc(p.caption||"Photo de randonnée")}" loading="lazy" draggable="false"><figcaption><div class="bt-who">${avatar(p.profiles)}<b>${esc(p.profiles?.username||"")}</b></div>${esc(p.caption)}${p.place?`<br>📍 ${esc(p.place)}`:""}</figcaption>`;
+const inner=p=>`<img src="${esc(imageUrl(p.image_path))}" alt="${esc(p.caption||"Photo de randonnée")}" loading="lazy" draggable="false"><figcaption><div class="bt-who">${avatar({...p.profiles,id:p.author})}<b>${esc(p.profiles?.username||"")}</b></div>${esc(p.caption)}${p.place?`<br>📍 ${esc(p.place)}`:""}</figcaption>`;
 async function setLike(post,on){
   const has=liked.has(post.id);if(has===on)return true;
   const {error}=on?await db.from("likes").insert({post_id:post.id}):await db.from("likes").delete().eq("post_id",post.id).eq("user_id",user.id);
