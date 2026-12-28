@@ -106,12 +106,21 @@ body.bt-motion-reduce .bt-banner::after{display:none}
 .gv-x{position:absolute;right:10px;top:6px;background:none;border:0;color:inherit;font-size:1.6rem;cursor:pointer}
 .gv-link{background:none;border:0;color:#e9d9a8;text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem}.gv-link:disabled{opacity:.5;text-decoration:none}
 .gv-l{display:inline-block;min-width:1.7em;margin:2px;border:1px solid #e9d9a8;border-radius:6px;font-weight:700}
-.gv-badge{width:96px;margin-top:12px}
+.gv-vitrine{display:flex;justify-content:center;gap:10px;margin:12px auto}
+.gv-slot{width:84px;aspect-ratio:180/206;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;color:inherit}
+.gv-slot.empty{width:72px;aspect-ratio:1;margin:0 6px;align-self:flex-start;border-radius:50%;border:2px dashed #c9a75a;font-size:1.6rem;opacity:.7}
 .gv-medal{display:block;width:100%;height:auto;filter:drop-shadow(0 8px 12px #0008)}
 .gv-card .gv-medal{width:150px;margin:0 auto}
 .gv-medal.off{filter:grayscale(.9) brightness(.82) drop-shadow(0 8px 12px #0008)}
-.hero>.gv-emblem{position:absolute;top:28px;right:34px;width:136px;margin:0;z-index:1}
-@media(max-width:700px){.hero>.gv-emblem{top:14px;right:14px;width:70px}#home .hero{padding-top:108px!important}}
+.gv-pick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.gv-pick button{width:120px;padding:10px 6px;border:1px solid #e9d9a855;border-radius:14px;background:none;color:inherit;font:inherit;font-size:.82rem;cursor:pointer;display:grid;gap:4px;justify-items:center}
+.gv-pick button[aria-pressed="true"]{border-color:#e9d9a8;background:#e9d9a822}
+.gv-pick button:disabled{cursor:default;opacity:.7}
+.gv-card .gv-pick .gv-medal{width:80px}
+.hero>.gv-vitrine{position:absolute;top:8px;right:18px;margin:0;gap:6px;z-index:2;color:#fff;max-width:none}
+.hero>.gv-vitrine .gv-slot{width:92px}.hero>.gv-vitrine .gv-slot.empty{width:76px;margin:8px 8px 0}
+@media(max-width:1150px){#home .hero{padding-top:128px!important}}
+@media(max-width:700px){.hero>.gv-vitrine{top:8px;right:8px;gap:2px}.hero>.gv-vitrine .gv-slot{width:54px}.hero>.gv-vitrine .gv-slot.empty{width:44px;margin:5px 5px 0;font-size:1.1rem}#home .hero{padding-top:84px!important}}
 .r-exclusif{background:#14362a;color:#e9d9a8}
 .egg-fall{position:fixed;top:-50px;z-index:9997;pointer-events:none;animation:egg-fall linear both}
 @keyframes egg-fall{to{transform:translateY(112vh) rotate(360deg)}}
@@ -10825,6 +10834,8 @@ async function sync(){
   if(remote&&remote.step>st.step){load(remote);try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
   else if(st.step>=0)await push();
   try{await claim(a);}catch(e){}
+  const v=a.user.user_metadata&&a.user.user_metadata.vitrine;
+  if(Array.isArray(v)){shownBadges=v;keepBadges();}
   refresh(true);
 }
 
@@ -10902,27 +10913,60 @@ function victory(){
   burst(["🌿","🍃","✨","🦋"],60);
 }
 
-/* ----- badge visible avant de commencer ----- */
-function badgeCard(){
-  const d=el("div","gv-badge gv-emblem",medal(done()));
-  d.dataset.state=String(done());d.title=done()?"Gardien du vivant":"Gardien du vivant (à obtenir)";
-  d.setAttribute("role","img");d.setAttribute("aria-label",d.title);return d;
+/* ----- vitrine : 3 badges au maximum ----- */
+// Pour ajouter un badge : une ligne ici (identifiant, nom, dessin, condition d'obtention).
+const BADGES=[
+  {id:"gardien",name:"Gardien du vivant",art:medal,earned:done}
+];
+const SLOTS=3,VK="biotrek_vitrine_v1";
+let shownBadges=[];
+try{const v=JSON.parse(localStorage.getItem(VK));if(Array.isArray(v))shownBadges=v;}catch(e){}
+const equipped=()=>BADGES.filter(b=>shownBadges.includes(b.id)&&b.earned())
+  .sort((x,y)=>shownBadges.indexOf(x.id)-shownBadges.indexOf(y.id)).slice(0,SLOTS);
+function keepBadges(){try{localStorage.setItem(VK,JSON.stringify(shownBadges));}catch(e){}}
+async function saveBadges(){
+  keepBadges();const a=await account();if(!a)return;
+  try{await a.db.auth.updateUser({data:{vitrine:shownBadges}});}catch(e){console.warn(e);}
+}
+function picker(){
+  const c=open(`<h3>Mes badges</h3><p class="gv-sub">${equipped().length} sur ${SLOTS} affichés. Touche un badge obtenu pour l'ajouter ou le retirer.</p><div class="gv-pick">${BADGES.map(b=>{
+    const got=b.earned(),on=equipped().includes(b);
+    return `<button type="button" data-id="${b.id}" aria-pressed="${on}" ${got?"":"disabled"}>${b.art(got)}<span>${b.name}</span><small>${got?(on?"Affiché":"Ajouter"):"À obtenir"}</small></button>`;
+  }).join("")}</div>`);
+  c.setAttribute("aria-label","Mes badges");
+  c.querySelectorAll("[data-id]").forEach(x=>x.onclick=()=>{
+    const id=x.dataset.id,list=equipped().map(b=>b.id);
+    if(list.includes(id))shownBadges=list.filter(i=>i!==id);
+    else if(list.length>=SLOTS)return toast("3 badges maximum : retires-en un d'abord.");
+    else shownBadges=[...list,id];
+    saveBadges();refresh(true);picker();
+  });
 }
 function place(host,before){
-  if(!host)return;const old=host.querySelector(":scope>.gv-badge");
-  if(old&&old.dataset.state===String(done()))return;
-  old?old.replaceWith(badgeCard()):before?host.prepend(badgeCard()):host.append(badgeCard());
+  if(!host)return;
+  const on=equipped(),locked=BADGES.filter(b=>!b.earned());
+  const slots=Array.from({length:SLOTS},(_,i)=>on[i]||locked[i-on.length]||null);
+  const key=slots.map(b=>b?b.id+b.earned():"-").join();
+  const old=host.querySelector(":scope>.gv-vitrine");
+  if(old&&old.dataset.key===key)return;
+  const d=el("div","gv-vitrine");d.dataset.key=key;
+  slots.forEach(b=>{
+    const x=el("button","gv-slot"+(b?"":" empty"),b?b.art(b.earned()):"+");x.type="button";
+    x.title=b?b.name+(b.earned()?"":" (à obtenir)"):"Emplacement libre";
+    x.setAttribute("aria-label",x.title);x.onclick=picker;d.append(x);
+  });
+  old?old.replaceWith(d):before?before.after(d):host.append(d);
 }
 
 /* ----- sceaux dissimulés dans les pages ----- */
 function refresh(force){
-  if(force)document.querySelectorAll(".gv-seal,.gv-fab,.gv-badge").forEach(x=>x.remove());
+  if(force)document.querySelectorAll(".gv-seal,.gv-fab,.gv-vitrine").forEach(x=>x.remove());
   // accueil : le badge est visible dès le départ, grisé tant qu'il n'est pas gagné
   place(document.querySelector("#home .hero"));
   
-  // sur le profil : seulement une fois obtenu, juste sous la bio
+  // sur mon profil, sous la bio
   const bio=document.querySelector("#profil .bt-profile .bt-bio");
-  if(bio&&done()&&!bio.parentNode.querySelector(".gv-badge"))bio.after(badgeCard());
+  if(bio)place(bio.parentNode,bio);
   if(st.step<0)return;
   if(!document.querySelector(".gv-fab")){const b=el("button","gv-fab","📜");b.type="button";b.title="Carnet du Gardien";b.setAttribute("aria-label",b.title);b.onclick=journal;document.body.append(b);}
   if(done())return;
