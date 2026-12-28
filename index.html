@@ -106,8 +106,12 @@ body.bt-motion-reduce .bt-banner::after{display:none}
 .gv-x{position:absolute;right:10px;top:6px;background:none;border:0;color:inherit;font-size:1.6rem;cursor:pointer}
 .gv-link{background:none;border:0;color:#e9d9a8;text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem}.gv-link:disabled{opacity:.5;text-decoration:none}
 .gv-l{display:inline-block;min-width:1.7em;margin:2px;border:1px solid #e9d9a8;border-radius:6px;font-weight:700}
-.gv-badge{display:flex;gap:14px;align-items:center;margin-top:16px}.gv-badge p{margin:4px 0 0;font-size:.88rem}
-.gv-medal{width:84px;height:84px;flex:none}.gv-medal.off{filter:grayscale(1);opacity:.45}
+.gv-badge{width:96px;margin-top:12px}
+.gv-medal{display:block;width:100%;height:auto;filter:drop-shadow(0 8px 12px #0008)}
+.gv-card .gv-medal{width:150px;margin:0 auto}
+.gv-medal.off{filter:grayscale(.9) brightness(.82) drop-shadow(0 8px 12px #0008)}
+.hero>.gv-emblem{position:absolute;top:28px;right:34px;width:136px;margin:0;z-index:1}
+@media(max-width:700px){.hero>.gv-emblem{top:14px;right:14px;width:70px}#home .hero{padding-top:108px!important}}
 .r-exclusif{background:#14362a;color:#e9d9a8}
 .egg-fall{position:fixed;top:-50px;z-index:9997;pointer-events:none;animation:egg-fall linear both}
 @keyframes egg-fall{to{transform:translateY(112vh) rotate(360deg)}}
@@ -10865,7 +10869,34 @@ function riddle(){
     open(`<h3>✨ Sceau brisé</h3>${s.l?`<p>Tu recueilles une lettre : <span class="gv-l">${s.l}</span></p>`:""}<p>${D.steps[st.step].go}</p>`);
   };
 }
-const medal=on=>`<svg class="gv-medal${on?"":" off"}" viewBox="-70 -70 140 140" aria-hidden="true"><circle r="62" fill="#14362a" stroke="#e9d9a8" stroke-width="5"/><circle r="50" fill="none" stroke="#8fd19e" stroke-width="2" stroke-dasharray="3 7"/><path d="M0 34V-4" stroke="#e9d9a8" stroke-width="7" stroke-linecap="round"/><path d="M0-42C24-40 38-22 30-4C22 8 8 8 0-2C-8 8-22 8-30-4C-38-22-24-40 0-42Z" fill="#6fbf73"/><path d="M-22 38Q0 28 22 38" fill="none" stroke="#e9d9a8" stroke-width="4" stroke-linecap="round"/></svg>`;
+let medalN=0;
+const medal=on=>{
+  const u="gvm"+(++medalN),g=`url(#${u}g)`;
+  const rot=(n,f)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${i*360/n})">${f(i)}</g>`).join("");
+  const leaf=(x,y,a,k)=>`<path transform="translate(${x} ${y}) rotate(${a}) scale(${k})" d="M0 9C-9 3-8-8 0-13C8-8 9 3 0 9Z" fill="url(#${u}l)"/><path transform="translate(${x} ${y}) rotate(${a}) scale(${k})" d="M0 9V-9" stroke="#0d3b2a" stroke-width=".8" fill="none"/>`;
+  return `<svg class="gv-medal${on?"":" off"}" viewBox="-90 -92 180 206" aria-hidden="true">
+  <defs>
+    <linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".3" stop-color="#e0b650"/><stop offset=".52" stop-color="#8a6420"/><stop offset=".72" stop-color="#f4d67e"/><stop offset="1" stop-color="#a87b2a"/></linearGradient>
+    <radialGradient id="${u}e" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#2f8f6b"/><stop offset=".55" stop-color="#10513c"/><stop offset="1" stop-color="#041d17"/></radialGradient>
+    <linearGradient id="${u}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4f9a8"/><stop offset="1" stop-color="#4fae68"/></linearGradient>
+  </defs>
+  <path d="M-46 48L-60 106L-41 96L-27 112L-8 66Z" fill="#0f4a37" stroke="${g}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M46 48L60 106L41 96L27 112L8 66Z" fill="#0f4a37" stroke="${g}" stroke-width="2.5" stroke-linejoin="round"/>
+  ${rot(28,()=>`<circle cy="-76" r="9" fill="${g}"/>`)}
+  <circle r="77" fill="${g}"/>
+  <circle r="70" fill="#062a20"/>
+  <circle r="67" fill="none" stroke="${g}" stroke-width="2"/>
+  ${rot(48,i=>`<circle cy="-62" r="${i%4?0.9:1.8}" fill="#f4d67e"/>`)}
+  <circle r="56" fill="url(#${u}e)" stroke="${g}" stroke-width="3"/>
+  <circle cy="-14" r="29" fill="#f4d67e" opacity=".13"/>
+  <path d="M0 30C-1 14 1 4 0-18M0 8C-8 0-14-2-21-12M0 2C9-5 14-9 20-19M0 28C-7 31-11 37-22 38M0 28C7 31 12 38 23 37M0 29V42" fill="none" stroke="${g}" stroke-width="3.6" stroke-linecap="round"/>
+  ${leaf(0,-31,0,1.25)}${leaf(-13,-25,-35,1.1)}${leaf(13,-27,35,1.1)}${leaf(-26,-17,-62,1)}${leaf(25,-24,58,1)}${leaf(-31,-2,-100,.8)}${leaf(31,-9,95,.8)}${leaf(-11,-11,-45,.85)}${leaf(10,-15,40,.85)}
+  <g transform="translate(29 15) rotate(14)" fill="#ffcf5c" stroke="#7a5214" stroke-width=".7"><path d="M0 0C-4-13-17-12-13-3C-11 2-4 2 0 0C-6 2-12 10-5 10C-2 10 0 5 0 0C0 5 2 10 5 10C12 10 6 2 0 0C4 2 11 2 13-3C17-12 4-13 0 0Z"/><path d="M0-4V7" stroke="#3d2a0a" stroke-width="2"/></g>
+  <g transform="translate(-29 20)"><path d="M-2 0H3L4 11H-3Z" fill="#f6ead0"/><path d="M-12 1C-11-12 12-12 13 1Z" fill="#e2694a"/><circle cx="-4" cy="-4" r="1.8" fill="#fff4dc"/><circle cx="5" cy="-3" r="1.4" fill="#fff4dc"/></g>
+  <path d="M-44-22A49 49 0 0 1-12-47" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".3"/>
+  <path d="M0-90L4-80L14-76L4-72L0-62L-4-72L-14-76L-4-80Z" fill="#fff6d0" stroke="#a87b2a" stroke-width="1.5"/>
+</svg>`;
+};
 function victory(){
   open(`${medal(true)}<h3>Gardien du vivant</h3><p>Les dix sceaux sont brisés. Le badge est à toi.</p><p>${st.claimed?"Ton contour exclusif est débloqué : choisis-le avec le crayon de ton profil.":"Connecte-toi à ton compte pour débloquer le contour de photo de profil exclusif."}</p>`);
   burst(["🌿","🍃","✨","🦋"],60);
@@ -10873,8 +10904,9 @@ function victory(){
 
 /* ----- badge visible avant de commencer ----- */
 function badgeCard(){
-  const d=el("div","panel gv-badge",`${medal(done())}<div><b>Gardien du vivant</b><p>${done()?"Obtenu. Tu veilles désormais sur le vivant.":"🔒 Badge et contour exclusif. Personne ne te dira par où commencer… mais le vivant se compte en trois."}</p></div>`);
-  d.dataset.state=String(done());return d;
+  const d=el("div","gv-badge gv-emblem",medal(done()));
+  d.dataset.state=String(done());d.title=done()?"Gardien du vivant":"Gardien du vivant (à obtenir)";
+  d.setAttribute("role","img");d.setAttribute("aria-label",d.title);return d;
 }
 function place(host,before){
   if(!host)return;const old=host.querySelector(":scope>.gv-badge");
@@ -10885,6 +10917,8 @@ function place(host,before){
 /* ----- sceaux dissimulés dans les pages ----- */
 function refresh(force){
   if(force)document.querySelectorAll(".gv-seal,.gv-fab,.gv-badge").forEach(x=>x.remove());
+  // accueil : le badge est visible dès le départ, grisé tant qu'il n'est pas gagné
+  place(document.querySelector("#home .hero"));
   
   // sur le profil : seulement une fois obtenu, juste sous la bio
   const bio=document.querySelector("#profil .bt-profile .bt-bio");
