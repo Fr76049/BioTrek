@@ -121,6 +121,11 @@ body.bt-motion-reduce .bt-banner::after{display:none}
 .hero>.gv-vitrine .gv-slot{width:92px}.hero>.gv-vitrine .gv-slot.empty{width:76px;margin:8px 8px 0}
 @media(max-width:1150px){#home .hero{padding-top:128px!important}}
 @media(max-width:700px){.hero>.gv-vitrine{top:8px;right:8px;gap:2px}.hero>.gv-vitrine .gv-slot{width:54px}.hero>.gv-vitrine .gv-slot.empty{width:44px;margin:5px 5px 0;font-size:1.1rem}#home .hero{padding-top:84px!important}}
+.gv-alert{position:fixed;right:14px;top:14px;z-index:10002;display:flex;gap:12px;align-items:center;width:min(340px,calc(100vw - 28px));box-sizing:border-box;padding:12px 40px 12px 12px;background:#14362a;color:#f3ecd4;border:1px solid #e9d9a8;border-radius:16px;box-shadow:0 14px 36px #0008;animation:gv-in .35s ease both}
+.gv-alert b{display:block;font-family:Georgia,serif;font-size:1.05rem;color:#f4d67e}.gv-alert span{display:block;font-size:.9rem}.gv-alert .gv-link{padding:0;margin-top:2px}
+.gv-alert-art{width:58px;flex:none;text-align:center}.gv-alert-art>span{font-size:2.4rem}
+@keyframes gv-in{from{transform:translateY(-16px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.gv-alert{animation:none}}
 .r-exclusif{background:#14362a;color:#e9d9a8}
 .egg-fall{position:fixed;top:-50px;z-index:9997;pointer-events:none;animation:egg-fall linear both}
 @keyframes egg-fall{to{transform:translateY(112vh) rotate(360deg)}}
@@ -9115,9 +9120,24 @@ function renderBook(){
     const card=make(`<div class="xcard"><h4>${esc(o.name)}</h4>${esc(new Date(o.date+"T12:00").toLocaleDateString("fr-FR"))}${o.place?" · "+esc(o.place):""}<br><button type="button" class="reset-map">Retirer</button></div>`);
     card.querySelector("button").onclick=()=>{if(!confirm("Retirer cette observation ?"))return;write("bt-carnet",read("bt-carnet",[]).filter(x=>x.id!==o.id));renderBook();};
     return card;}));
-  const all=[["🌱","Première observation","1 espèce",names.length>=1],["🔎","Curieux","5 espèces",names.length>=5],["🏅","Naturaliste","20 espèces",names.length>=20],["🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["🍄","Mycologue","3 champignons",of("Champignons")>=3],["🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(v=>v.score===v.total&&v.total>=10)],["🛡️","Gardien du vivant","Tous les sceaux cachés (badge et contour exclusif)",Boolean(window.BT_GARDIEN_DONE?.())]];
-  el("badgeList").replaceChildren(...all.map(([icon,title,goal,ok])=>make(`<div class="xcard${ok?"":" badge-off"}"><h4>${icon} ${title}</h4>${goal} · ${ok?"obtenu":"à débloquer"}</div>`)));
+  const v=window.BT_VITRINE;
+  const all=photoBadges();
+  all.push({id:"gardien",icon:"🛡️",name:"Gardien du vivant",goal:"Tous les sceaux cachés (badge et contour exclusif)",ok:Boolean(window.BT_GARDIEN_DONE?.())});
+  el("badgeList").replaceChildren(...all.map(x=>{
+    const card=make(`<div class="xcard${x.ok?"":" badge-off"}"><h4>${x.icon} ${x.name}</h4>${x.goal} · ${x.ok?"obtenu":"à débloquer"}</div>`);
+    if(x.ok&&v){
+      const btn=make(`<div><button type="button" class="btn small">${v.has(x.id)?"Retirer de la vitrine":"Exposer dans la vitrine"}</button></div>`);
+      btn.firstElementChild.onclick=()=>v.toggle(x.id);card.append(btn);
+    }
+    return card;}));
 }
+function photoBadges(){
+  const list=read("bt-carnet",[]),names=new Set(list.map(o=>o.name)),of=g=>new Set(list.filter(o=>o.group.startsWith(g)).map(o=>o.name)).size,quiz=read("bt-scores",{});
+  return [["premiere","🌱","Première observation","1 espèce",names.size>=1],["curieux","🔎","Curieux","5 espèces",names.size>=5],["naturaliste","🏅","Naturaliste","20 espèces",names.size>=20],["betes","🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["botaniste","🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["mycologue","🍄","Mycologue","3 champignons",of("Champignons")>=3],["sansfaute","🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(q=>q.score===q.total&&q.total>=10)]]
+    .map(([id,icon,name,goal,ok])=>({id,icon,name,goal,ok}));
+}
+window.BT_PHOTO_BADGES=photoBadges;
+window.BT_RENDER_BOOK=renderBook;
 
 /* ---- quiz : meilleurs scores et révision des erreurs ---- */
 const tools=make(`<div class="extra"><p id="bestScore"></p><button type="button" class="reset-map" id="reviewBtn"></button></div>`);
@@ -10035,6 +10055,12 @@ const ART={
 ART.gardien=()=>circle(54,"#14362a",7)+circle(59,"#e9d9a8",2)+`<g class="k-spin">${turn(12,i=>i%3?leaf(i%2?"#6fbf73":"#a8e063",i):star(0,-63,.9,"#ffe9a8",i*.2))}</g><g class="k-back">${circle(54,"#8fd19e",2,'class="k-dash"')}</g>`;
 window.BT_ART=ART;
 window.BT_DB=async()=>(await connect())?{db,user}:null;
+window.BT_CHALLENGES=async()=>{
+  if(!await connect()||!user)return null;
+  const id=user.id,{data,error}=await db.rpc("my_challenges");
+  if(error||!data)return null;
+  return {user:id,won:data.filter(q=>q.unlocked).map(q=>({key:[q.period,q.reward,q.ends_at].join("|"),name:EFFECTS[q.reward]?`Effet ${EFFECTS[q.reward][0]}`:`Contour ${NAMES[q.reward]||""}`}))};
+};
 const ring=(id,html)=>ART[id]?`<span class="bt-ring">${html}<svg viewBox="-70 -70 140 140" aria-hidden="true">${ART[id]()}</svg></span>`:html;
 const isOwner=id=>Boolean(id)&&(cfg.OWNER_ID?id===cfg.OWNER_ID:(isMod&&id===user?.id));
 // le contour unique ne vient jamais de la base : il est réservé à ton identifiant
@@ -10913,10 +10939,22 @@ function victory(){
   burst(["🌿","🍃","✨","🦋"],60);
 }
 
+/* ----- médaille des badges de l'onglet photos ----- */
+function emojiMedal(icon,on){
+  const u="gve"+(++medalN);
+  return `<svg class="gv-medal${on?"":" off"}" viewBox="-90 -92 180 206" aria-hidden="true">
+  <defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#e0b650"/><stop offset=".6" stop-color="#8a6420"/><stop offset="1" stop-color="#f4d67e"/></linearGradient></defs>
+  <path d="M-46 48L-60 106L-41 96L-27 112L-8 66ZM46 48L60 106L41 96L27 112L8 66Z" fill="#0f4a37" stroke="url(#${u})" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle r="78" fill="url(#${u})"/><circle r="68" fill="#062a20"/><circle r="57" fill="#10513c" stroke="url(#${u})" stroke-width="3"/>
+  <circle r="63" fill="none" stroke="#f4d67e" stroke-width="2" stroke-dasharray="1 9" stroke-linecap="round"/>
+  <text y="3" text-anchor="middle" dominant-baseline="central" font-size="62">${icon}</text></svg>`;
+}
+
 /* ----- vitrine : 3 badges au maximum ----- */
 // Pour ajouter un badge : une ligne ici (identifiant, nom, dessin, condition d'obtention).
 const BADGES=[
-  {id:"gardien",name:"Gardien du vivant",art:medal,earned:done}
+  {id:"gardien",name:"Gardien du vivant",art:medal,earned:done,preview:true},
+  ...((window.BT_PHOTO_BADGES&&window.BT_PHOTO_BADGES())||[]).map(x=>({id:x.id,name:x.name,art:on=>emojiMedal(x.icon,on),earned:()=>Boolean(window.BT_PHOTO_BADGES().find(y=>y.id===x.id)?.ok)}))
 ];
 const SLOTS=3,VK="biotrek_vitrine_v1";
 let shownBadges=[];
@@ -10934,17 +10972,60 @@ function picker(){
     return `<button type="button" data-id="${b.id}" aria-pressed="${on}" ${got?"":"disabled"}>${b.art(got)}<span>${b.name}</span><small>${got?(on?"Affiché":"Ajouter"):"À obtenir"}</small></button>`;
   }).join("")}</div>`);
   c.setAttribute("aria-label","Mes badges");
-  c.querySelectorAll("[data-id]").forEach(x=>x.onclick=()=>{
-    const id=x.dataset.id,list=equipped().map(b=>b.id);
-    if(list.includes(id))shownBadges=list.filter(i=>i!==id);
-    else if(list.length>=SLOTS)return toast("3 badges maximum : retires-en un d'abord.");
-    else shownBadges=[...list,id];
-    saveBadges();refresh(true);picker();
-  });
+  c.querySelectorAll("[data-id]").forEach(x=>x.onclick=()=>{if(toggleBadge(x.dataset.id))picker();});
 }
+function toggleBadge(id){
+  const list=equipped().map(b=>b.id);
+  if(list.includes(id))shownBadges=list.filter(i=>i!==id);
+  else if(list.length>=SLOTS){toast("3 badges maximum : retires-en un d'abord.");return false;}
+  else shownBadges=[...list,id];
+  saveBadges();refresh(true);window.BT_RENDER_BOOK?.();return true;
+}
+window.BT_VITRINE={has:id=>equipped().some(b=>b.id===id),toggle:toggleBadge};
+
+/* ----- alertes « badge obtenu » et « défi réussi » ----- */
+const queue=[];let alertOpen=false;
+const stored=k=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:null;}catch(e){return null;}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+function announce(a){queue.push(a);nextAlert();}
+function nextAlert(){
+  if(alertOpen||!queue.length)return;alertOpen=true;
+  const a=queue.shift();
+  const box=el("div","gv-alert",`<div class="gv-alert-art">${a.art}</div><div><b></b><span></span><button type="button" class="gv-link">${a.action}</button></div><button type="button" class="gv-x" aria-label="Fermer">×</button>`);
+  box.setAttribute("role","status");
+  box.querySelector("b").textContent=a.title;box.querySelector("span").textContent=a.text;
+  const end=()=>{if(!box.isConnected)return;box.remove();alertOpen=false;setTimeout(nextAlert,300);};
+  box.querySelector(".gv-x").onclick=end;
+  box.querySelector(".gv-link").onclick=()=>{end();a.go();};
+  document.body.append(box);setTimeout(end,7000);
+}
+let knownBadges=stored("biotrek_badges_vus_v1");
+function watchBadges(){
+  const got=BADGES.filter(b=>b.earned());
+  const fresh=knownBadges?got.filter(b=>!knownBadges.includes(b.id)):[];
+  if(!knownBadges||fresh.length){
+    knownBadges=[...new Set([...(knownBadges||[]),...got.map(b=>b.id)])];keep("biotrek_badges_vus_v1",knownBadges);
+  }
+  if(fresh.length)window.BT_RENDER_BOOK?.();
+  fresh.forEach(b=>announce({title:"Badge obtenu !",text:b.name,art:b.art(true),action:"Exposer dans ma vitrine",go:picker}));
+}
+let checking=false;
+async function watchChallenges(){
+  if(checking||document.hidden||!window.BT_CHALLENGES)return;checking=true;
+  try{
+    const r=await window.BT_CHALLENGES();
+    if(r){
+      const k="biotrek_defis_vus_"+r.user,known=stored(k);
+      if(known)r.won.filter(q=>!known.includes(q.key)).forEach(q=>announce({title:"Défi réussi !",text:q.name+" débloqué",art:'<span aria-hidden="true">🏆</span>',action:"Voir les défis",go:()=>window.showPage?.("defis")}));
+      keep(k,[...new Set([...(known||[]),...r.won.map(q=>q.key)])]);
+    }
+  }catch(e){console.warn(e);}
+  checking=false;
+}
+
 function place(host,before){
   if(!host)return;
-  const on=equipped(),locked=BADGES.filter(b=>!b.earned());
+  const on=equipped(),locked=BADGES.filter(b=>b.preview&&!b.earned());
   const slots=Array.from({length:SLOTS},(_,i)=>on[i]||locked[i-on.length]||null);
   const key=slots.map(b=>b?b.id+b.earned():"-").join();
   const old=host.querySelector(":scope>.gv-vitrine");
@@ -10964,9 +11045,9 @@ function refresh(force){
   // accueil : le badge est visible dès le départ, grisé tant qu'il n'est pas gagné
   place(document.querySelector("#home .hero"));
   
-  // sur mon profil, sous la bio
-  const bio=document.querySelector("#profil .bt-profile .bt-bio");
-  if(bio)place(bio.parentNode,bio);
+  // sur mon profil, sous les statistiques
+  const stats=document.querySelector("#profil .bt-profile .bt-stats");
+  if(stats)place(stats.parentNode,stats);
   if(st.step<0)return;
   if(!document.querySelector(".gv-fab")){const b=el("button","gv-fab","📜");b.type="button";b.title="Carnet du Gardien";b.setAttribute("aria-label",b.title);b.onclick=journal;document.body.append(b);}
   if(done())return;
@@ -11006,7 +11087,8 @@ function start(){
   if(search)search.addEventListener("input",()=>{const v=norm(search.value);if(EGGS[v]&&v!==last){last=v;EGGS[v]();}else if(!EGGS[v])last="";});
   document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
   const member=()=>Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k));
-  setInterval(()=>{refresh();try{if(member())sync();}catch(e){}},1000);refresh();
+  setInterval(()=>{refresh();watchBadges();try{if(member())sync();}catch(e){}},1000);refresh();watchBadges();window.BT_RENDER_BOOK?.();
+  setInterval(()=>{try{if(member())watchChallenges();}catch(e){}},20000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
