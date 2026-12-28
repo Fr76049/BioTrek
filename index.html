@@ -9102,7 +9102,7 @@ function renderBook(){
     const card=make(`<div class="xcard"><h4>${esc(o.name)}</h4>${esc(new Date(o.date+"T12:00").toLocaleDateString("fr-FR"))}${o.place?" · "+esc(o.place):""}<br><button type="button" class="reset-map">Retirer</button></div>`);
     card.querySelector("button").onclick=()=>{if(!confirm("Retirer cette observation ?"))return;write("bt-carnet",read("bt-carnet",[]).filter(x=>x.id!==o.id));renderBook();};
     return card;}));
-  const all=[["🌱","Première observation","1 espèce",names.length>=1],["🔎","Curieux","5 espèces",names.length>=5],["🏅","Naturaliste","20 espèces",names.length>=20],["🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["🍄","Mycologue","3 champignons",of("Champignons")>=3],["🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(v=>v.score===v.total&&v.total>=10)],["🛡️","Gardien du vivant","Les dix sceaux cachés (badge et contour exclusif)",(read("biotrek_gardien_v1",{}).step??-1)>=10]];
+  const all=[["🌱","Première observation","1 espèce",names.length>=1],["🔎","Curieux","5 espèces",names.length>=5],["🏅","Naturaliste","20 espèces",names.length>=20],["🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["🍄","Mycologue","3 champignons",of("Champignons")>=3],["🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(v=>v.score===v.total&&v.total>=10)],["🛡️","Gardien du vivant","Tous les sceaux cachés (badge et contour exclusif)",Boolean(window.BT_GARDIEN_DONE?.())]];
   el("badgeList").replaceChildren(...all.map(([icon,title,goal,ok])=>make(`<div class="xcard${ok?"":" badge-off"}"><h4>${icon} ${title}</h4>${goal} · ${ok?"obtenu":"à débloquer"}</div>`)));
 }
 
@@ -10802,6 +10802,7 @@ let st=fresh();
 const load=o=>{if(o&&Number.isInteger(o.step)&&Array.isArray(o.ans))st=Object.assign(fresh(),o);};
 try{load(JSON.parse(localStorage.getItem(K)));}catch(e){}
 const N=D.steps.length,done=()=>st.step>=N;
+window.BT_GARDIEN_DONE=done;
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;e.dataset.notr="1";return e;};
 
 /* ----- sauvegarde : appareil + compte ----- */
@@ -10884,8 +10885,10 @@ function place(host,before){
 /* ----- sceaux dissimulés dans les pages ----- */
 function refresh(force){
   if(force)document.querySelectorAll(".gv-seal,.gv-fab,.gv-badge").forEach(x=>x.remove());
-  place(document.querySelector("#defis"),false);
-  place(document.querySelector("#profil .bt-body"),false);
+  
+  // sur le profil : seulement une fois obtenu, juste sous la bio
+  const bio=document.querySelector("#profil .bt-profile .bt-bio");
+  if(bio&&done()&&!bio.parentNode.querySelector(".gv-badge"))bio.after(badgeCard());
   if(st.step<0)return;
   if(!document.querySelector(".gv-fab")){const b=el("button","gv-fab","📜");b.type="button";b.title="Carnet du Gardien";b.setAttribute("aria-label",b.title);b.onclick=journal;document.body.append(b);}
   if(done())return;
