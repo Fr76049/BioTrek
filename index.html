@@ -9694,6 +9694,379 @@ document.querySelector('nav button[data-page="sac"]').after(tab);
 })();
 </script>
 
+<!-- ========== BioTrek : menu, contact, comptes, communauté, modération ========== -->
+<style>
+nav{position:relative;align-items:center}
+header nav{overflow:visible}
+.menu-panel{position:absolute;right:0;top:calc(100% + 8px);display:flex;flex-direction:column;gap:4px;min-width:230px;max-height:70vh;overflow:auto;padding:10px;background:#10251a;border:1px solid rgba(240,189,101,.4);border-radius:16px;box-shadow:0 14px 34px #0008;z-index:60}
+.menu-panel[hidden]{display:none}
+.menu-panel button{text-align:left;width:100%}
+@media(max-width:760px){.menu-panel{left:0;right:auto}}
+.bt-count{display:inline-block;min-width:1.4em;margin-left:5px;padding:0 5px;border-radius:999px;background:#b3432f;color:#fff;font-size:.75rem;text-align:center}
+.bt-count[hidden]{display:none}
+.bt-box{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:520px}
+.bt-box .field{width:100%;min-width:0;box-sizing:border-box}
+.bt-box label{display:grid;gap:4px;font-size:.9rem}
+.bt-box .check{display:flex;gap:8px;align-items:flex-start}
+.bt-box textarea{min-height:90px;resize:vertical}
+.bt-who{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.bt-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--leaf);display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.photo-card .bt-avatar{width:34px;aspect-ratio:1}
+.bt-banner{height:170px;border-radius:14px;background:linear-gradient(135deg,#183d32,#91a982) center/cover}
+.bt-head{display:flex;gap:14px;align-items:flex-end;margin:-36px 0 12px 16px}
+.bt-head .bt-avatar{width:84px;height:84px;font-size:2rem;border:4px solid #fff}
+.bt-comments{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.bt-comments p{margin:0 0 6px}
+.bt-comments input{width:100%;margin:4px 0}
+.bt-link{background:none;border:0;padding:0;color:#8a3a2b;text-decoration:underline;cursor:pointer;font:inherit;font-size:.8rem}
+.bt-flag{color:#8a3a2b;font-weight:700}
+.bt-swipe{max-width:420px;margin:14px auto;text-align:center;color:var(--ink)}
+.bt-swipe .photo-card{touch-action:pan-y;user-select:none;cursor:grab;transition:transform .2s}
+.bt-swipe img{aspect-ratio:3/4;-webkit-user-drag:none}
+.bt-swipe .row{justify-content:center;margin-top:12px}
+</style>
+<script>
+// ▼▼▼ À REMPLIR (voir le guide d'installation) ▼▼▼
+const BIOTREK_CONFIG = {
+  SUPABASE_URL: "https://nnimbqxmffwljsizruef.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_DHjfefks6WGe2NSmnL2xBw_s5e7nD1G",  // clé publique : jamais la clé secret / service_role
+  CONTACT_EMAIL: ""       // l'adresse qui recevra les messages
+};
+// ▲▲▲
+(function(){
+const el=id=>document.getElementById(id),esc=escapeHtml,cfg=window.BIOTREK_TEST_CONFIG||BIOTREK_CONFIG;
+const make=html=>{const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstElementChild;};
+const page=(id,title,sub)=>{const s=make(`<section id="${id}" class="page hidden"><div class="sectionhead"><div><h2>${title}</h2><p>${sub}</p></div></div><div class="bt-body"></div></section>`);document.querySelector("main").append(s);return s.querySelector(".bt-body");};
+
+/* ---------- pages ---------- */
+const feedBox=page("communaute","Photos de la communauté","Les sorties partagées par les membres de BioTrek.");
+const accountBox=page("compte","Mon compte","Crée un compte ou connecte-toi.");
+const profileBox=page("profil","Mon profil","Ta bannière, ta photo et ta bio.");
+const modBox=page("moderation","Modération","Contenus signalés à vérifier.");
+const contactBox=page("contact","Me contacter","Une question, une idée, un problème ? Écris-moi.");
+
+/* ---------- menu : 3 onglets visibles, le reste regroupé ---------- */
+const nav=document.querySelector("header nav"),MAIN=["home","catalogue","carte"];
+const menuBtn=make(`<button type="button" id="menuBtn" aria-expanded="false" aria-controls="menuPanel">☰ Menu<span class="bt-count" hidden></span></button>`);
+const panel=make(`<div class="menu-panel" id="menuPanel" hidden></div>`);
+const tab=(id,text)=>{const b=make(`<button type="button" data-page="${id}">${text}</button>`);b.onclick=()=>showPage(id);return b;};
+[...nav.querySelectorAll("button[data-page]")].filter(b=>!MAIN.includes(b.dataset.page)).forEach(b=>panel.append(b));
+const accountTab=tab("compte","👤 Se connecter / créer un compte"),profileTab=tab("profil","🙂 Mon profil"),modTab=tab("moderation",'🛡️ Modération<span class="bt-count" hidden></span>');
+panel.prepend(accountTab,profileTab,tab("communaute","📸 Communauté"));
+panel.append(modTab,tab("contact","✉️ Me contacter"));
+const ICONS={rando:"🥾",sac:"🎒",materiel:"🧰",camping:"⛺",photos:"🖼️",quiz:"❓",impact:"🌍"};
+panel.querySelectorAll("button[data-page]").forEach(b=>{const i=ICONS[b.dataset.page];if(i)b.textContent=i+" "+b.textContent.trim();});
+el("materiel")?.querySelector(".sectionhead").after(make('<div class="safety" role="alert">🚧 <b>Page en cours de développement.</b> Son contenu peut être incomplet ou changer.</div>'));
+nav.append(menuBtn,panel);
+profileTab.hidden=modTab.hidden=true;
+const toggle=open=>{panel.hidden=!open;menuBtn.setAttribute("aria-expanded",String(open));};
+menuBtn.onclick=()=>toggle(panel.hidden);
+document.addEventListener("click",e=>{if(!panel.hidden&&!menuBtn.contains(e.target)&&(!panel.contains(e.target)||e.target.closest("button")))toggle(false);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false);});
+
+/* ---------- contact ---------- */
+if(cfg.CONTACT_EMAIL){
+  contactBox.innerHTML=`<div class="panel"><form class="bt-box"><label>Sujet<input class="field" name="subject" maxlength="100" required></label><label>Message<textarea class="field" name="body" maxlength="1500" required></textarea></label><button class="btn">Préparer le mail</button><p>Ton application de messagerie va s’ouvrir. Tu peux aussi écrire à <a href="mailto:${esc(cfg.CONTACT_EMAIL)}">${esc(cfg.CONTACT_EMAIL)}</a>.</p></form></div>`;
+  contactBox.querySelector("form").onsubmit=e=>{e.preventDefault();const f=e.target;location.href=`mailto:${cfg.CONTACT_EMAIL}?subject=${encodeURIComponent("[BioTrek] "+f.subject.value)}&body=${encodeURIComponent(f.body.value)}`;};
+}else contactBox.innerHTML=`<div class="panel"><p>L’adresse de contact n’est pas encore configurée.</p></div>`;
+
+/* ---------- espèce du jour et mises en avant : changement à minuit ---------- */
+const dayNumber=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
+let shownDay=null;
+function renderDay(){
+  const day=dayNumber();if(day===shownDay)return;shownDay=day;
+  const s=species[day%species.length],daily=el("daily");
+  if(daily){
+    daily.querySelector("span").textContent=s.emoji;daily.querySelector("h3").textContent=s.name;
+    daily.querySelector("p").textContent=s.role||s.description||"";daily.onclick=()=>openSpecies(s.name);
+  }
+  // 6 espèces par jour, les mêmes pour tout le monde ; toute la liste défile avant de recommencer
+  const COUNT=6,order=species.map((x,i)=>i).sort((a,b)=>((a*7919+13)%10007)-((b*7919+13)%10007));
+  el("homeFeaturedGrid").innerHTML=Array.from({length:COUNT},(_,i)=>featuredCard(species[order[(day*COUNT+i)%order.length]])).join("");
+}
+renderHomeFeatured=function(){shownDay=null;renderDay();};
+renderHomeFeatured();
+(function atMidnight(){const n=new Date();setTimeout(()=>{renderDay();atMidnight();},new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,1)-n);})();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderDay();});
+
+/* ---------- communauté ---------- */
+let db=null,user=null,profile=null,isMod=false,posts=[],liked=new Set(),view="grid",swipeIndex=0,signup=false,recovery=false,loading=null;
+const configured=Boolean(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY);
+const offline=()=>`<div class="panel"><p>${configured?"La communauté est injoignable. Vérifie ta connexion puis réessaie.":"La communauté arrive bientôt : les comptes ne sont pas encore activés."}</p></div>`;
+function connect(){
+  if(db)return Promise.resolve(true);
+  if(!configured)return Promise.resolve(false);
+  return loading||(loading=new Promise(done=>{
+    const start=()=>{
+      db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+      db.auth.onAuthStateChange((event,session)=>{
+        if(event==="PASSWORD_RECOVERY")recovery=true;
+        // pas d'appel à la base directement dans ce rappel (risque de blocage)
+        setTimeout(()=>setUser(session?.user||null,event),0);
+      });
+      done(true);
+    };
+    if(window.supabase)return start();
+    const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    s.onload=start;s.onerror=()=>{loading=null;s.remove();done(false);};document.head.append(s);
+  }));
+}
+async function setUser(next,event){
+  const changed=next?.id!==user?.id;user=next;
+  if(!changed&&event!=="PASSWORD_RECOVERY")return;
+  profile=null;isMod=false;liked=new Set();
+  if(user){
+    profile=(await db.from("profiles").select("*").eq("id",user.id).maybeSingle()).data;
+    isMod=Boolean((await db.from("moderators").select("user_id").eq("user_id",user.id).maybeSingle()).data);
+  }
+  accountTab.textContent=user?`👤 ${profile?.username||"Mon compte"}`:"👤 Se connecter / créer un compte";
+  profileTab.hidden=!user;modTab.hidden=!isMod;
+  countReports();
+  if(recovery){showPage("compte");return;}
+  const current=document.querySelector("main .page:not(.hidden)")?.id;
+  if(["communaute","compte","profil","moderation"].includes(current))render(current);
+}
+const imageUrl=path=>path?db.storage.from("media").getPublicUrl(path).data.publicUrl:"";
+const avatar=p=>p?.avatar_path?`<img class="bt-avatar" src="${esc(imageUrl(p.avatar_path))}" alt="">`:`<span class="bt-avatar" aria-hidden="true">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
+const needLogin=()=>{alert("Connecte-toi ou crée un compte pour faire cela.");showPage("compte");};
+const fail=error=>{if(error){console.warn(error);alert("Action impossible : "+(error.message||"erreur inconnue"));}return Boolean(error);};
+async function shrink(file,max){
+  const image=await createImageBitmap(file),r=Math.min(1,max/Math.max(image.width,image.height)),c=document.createElement("canvas");
+  c.width=Math.round(image.width*r);c.height=Math.round(image.height*r);c.getContext("2d").drawImage(image,0,0,c.width,c.height);
+  // la copie réencodée ne contient plus la position GPS
+  return new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(new Error("image illisible")),"image/jpeg",.85));
+}
+async function upload(file,max){
+  const path=`${user.id}/${crypto.randomUUID()}.jpg`;
+  const {error}=await db.storage.from("media").upload(path,await shrink(file,max),{contentType:"image/jpeg"});
+  if(error)throw error;return path;
+}
+
+async function render(id){
+  const box={communaute:feedBox,compte:accountBox,profil:profileBox,moderation:modBox}[id];
+  if(!await connect()){box.innerHTML=offline();return;}
+  if(id==="communaute")return renderFeed();
+  if(id==="compte")return renderAccount();
+  if(id==="profil")return user&&profile?renderProfile():showPage("compte");
+  if(id==="moderation")return renderModeration();
+}
+
+/* ----- compte ----- */
+function renderAccount(){
+  if(recovery){
+    accountBox.innerHTML=`<div class="panel"><form class="bt-box"><label>Nouveau mot de passe<input class="field" type="password" name="password" minlength="8" autocomplete="new-password" required></label><button class="btn">Enregistrer</button></form></div>`;
+    accountBox.querySelector("form").onsubmit=async e=>{e.preventDefault();if(fail((await db.auth.updateUser({password:e.target.password.value})).error))return;recovery=false;alert("Mot de passe modifié.");renderAccount();};
+    return;
+  }
+  if(user){
+    accountBox.innerHTML=`<div class="panel bt-box"><p>Connecté en tant que <b>${esc(profile?.username||"")}</b> (${esc(user.email||"")}).</p><button type="button" class="btn" data-a="profile">Personnaliser mon profil</button><button type="button" class="reset-map" data-a="out">Se déconnecter</button><button type="button" class="bt-link" data-a="delete">Supprimer mon compte et mes publications</button></div>`;
+    accountBox.querySelector('[data-a="profile"]').onclick=()=>showPage("profil");
+    accountBox.querySelector('[data-a="out"]').onclick=()=>db.auth.signOut();
+    accountBox.querySelector('[data-a="delete"]').onclick=async()=>{
+      if(!confirm("Supprimer définitivement ton compte, tes photos et tes commentaires ?"))return;
+      for(;;){
+        const {data,error}=await db.storage.from("media").list(user.id,{limit:100});
+        if(fail(error))return;if(!data.length)break;
+        const removed=await db.storage.from("media").remove(data.map(f=>`${user.id}/${f.name}`));
+        if(fail(removed.error))return;if(removed.data&&!removed.data.length)break;
+      }
+      if(!fail((await db.rpc("delete_my_account")).error))await db.auth.signOut();
+    };
+    return;
+  }
+  accountBox.innerHTML=`<div class="panel"><form class="bt-box">
+  <div class="row"><button type="button" class="${signup?"reset-map":"btn small"}" data-m="in">J’ai un compte</button><button type="button" class="${signup?"btn small":"reset-map"}" data-m="up">Créer un compte</button></div>
+  ${signup?'<label>Pseudo (3 à 24 caractères, sans espace)<input class="field" name="username" pattern="[A-Za-z0-9_.\\-]{3,24}" autocomplete="username" required></label>':""}
+  <label>Adresse e-mail<input class="field" type="email" name="email" autocomplete="email" required></label>
+  <label>Mot de passe${signup?" (8 caractères minimum)":""}<input class="field" type="password" name="password" ${signup?'minlength="8"':""} autocomplete="${signup?"new-password":"current-password"}" required></label>
+  ${signup?'<label class="check"><input type="checkbox" required> <span>J’ai 15 ans ou plus (ou l’accord de mes parents). Je publie uniquement des contenus en lien avec la nature et la randonnée, dont je suis l’auteur. Mon pseudo, mon profil et mes publications sont publics.</span></label>':""}
+  <button class="btn">${signup?"Créer mon compte":"Me connecter"}</button>
+  ${signup?"":'<button type="button" class="bt-link" data-m="forgot">Mot de passe oublié ?</button>'}
+  <p class="gbif-status" role="status"></p></form></div>`;
+  const form=accountBox.querySelector("form"),status=form.querySelector('[role="status"]'),back=location.origin+location.pathname;
+  accountBox.querySelector('[data-m="in"]').onclick=()=>{signup=false;renderAccount();};
+  accountBox.querySelector('[data-m="up"]').onclick=()=>{signup=true;renderAccount();};
+  const forgot=accountBox.querySelector('[data-m="forgot"]');
+  if(forgot)forgot.onclick=async()=>{
+    if(!form.email.reportValidity())return;
+    const {error}=await db.auth.resetPasswordForEmail(form.email.value,{redirectTo:back});
+    status.textContent=error?"Envoi impossible : "+error.message:"Si un compte existe, un e-mail vient d’être envoyé.";
+  };
+  form.onsubmit=async e=>{
+    e.preventDefault();status.textContent="Patiente…";
+    const email=form.email.value,password=form.password.value;
+    const {data,error}=signup?await db.auth.signUp({email,password,options:{data:{username:form.username.value},emailRedirectTo:back}}):await db.auth.signInWithPassword({email,password});
+    if(error)status.textContent="Échec : "+error.message;
+    else if(signup&&!data.session)status.textContent="Vérifie ta boîte mail pour confirmer ton compte.";
+  };
+}
+
+/* ----- profil ----- */
+async function renderProfile(){
+  const mine=(await db.from("posts").select("id,image_path,caption,status").eq("author",user.id).order("created_at",{ascending:false})).data||[];
+  const banner=profile.banner_path?` style="background-image:url('${esc(imageUrl(profile.banner_path))}')"`:"";
+  profileBox.innerHTML=`<div class="panel"><div class="bt-banner"${banner}></div><div class="bt-head">${avatar(profile)}<h3>${esc(profile.username)}</h3></div><p>${esc(profile.bio)}</p>
+  <form class="bt-box"><label>Pseudo<input class="field" name="username" value="${esc(profile.username)}" pattern="[A-Za-z0-9_.\\-]{3,24}" required></label>
+  <label>Bio (300 caractères)<textarea class="field" name="bio" maxlength="300">${esc(profile.bio)}</textarea></label>
+  <label>Photo de profil<input class="field" type="file" name="avatar" accept="image/*"></label>
+  <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
+  <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
+  <div class="panel extra"><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
+  const form=profileBox.querySelector("form"),status=form.querySelector('[role="status"]');
+  form.onsubmit=async e=>{
+    e.preventDefault();const button=form.querySelector("button");button.disabled=true;status.textContent="Enregistrement…";
+    try{
+      const change={username:form.username.value,bio:form.bio.value.trim()},old=[];
+      for(const [name,key,max] of [["avatar","avatar_path",400],["banner","banner_path",1600]])
+        if(form[name].files[0]){change[key]=await upload(form[name].files[0],max);if(profile[key])old.push(profile[key]);}
+      const {data,error}=await db.from("profiles").update(change).eq("id",user.id).select().single();
+      if(error)throw error;
+      if(old.length)await db.storage.from("media").remove(old);
+      profile=data;accountTab.textContent=`👤 ${profile.username}`;renderProfile();
+    }catch(error){button.disabled=false;status.textContent=error.code==="23505"?"Ce pseudo est déjà pris.":"Échec : "+error.message;}
+  };
+}
+
+/* ----- fil de photos ----- */
+async function renderFeed(){
+  feedBox.innerHTML=`<div class="panel">${user?`<form class="bt-box" id="btPost"><label>Ta photo<input class="field" type="file" name="file" accept="image/*" required></label><label>Légende<input class="field" name="caption" maxlength="500"></label><label>Lieu (facultatif, reste vague pour les espèces fragiles)<input class="field" name="place" maxlength="80"></label><button class="btn">Publier</button><p class="gbif-status" role="status"></p></form>`:`<p>Connecte-toi pour publier, aimer et commenter.</p><button type="button" class="btn small" id="btLogin">Se connecter</button>`}</div>
+  <div class="row"><button type="button" class="${view==="grid"?"btn small":"reset-map"}" data-v="grid">▦ Grille</button><button type="button" class="${view==="swipe"?"btn small":"reset-map"}" data-v="swipe">⇆ Swipe</button></div><div id="btFeed"><p class="gbif-status">Chargement…</p></div>`;
+  feedBox.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;swipeIndex=0;renderFeed();});
+  if(el("btLogin"))el("btLogin").onclick=()=>showPage("compte");
+  const form=el("btPost");
+  if(form)form.onsubmit=async e=>{
+    e.preventDefault();const button=form.querySelector("button"),status=form.querySelector('[role="status"]');
+    button.disabled=true;status.textContent="Envoi…";let path=null;
+    try{
+      path=await upload(form.file.files[0],1600);
+      const {data,error}=await db.from("posts").insert({image_path:path,caption:form.caption.value.trim(),place:form.place.value.trim()}).select("status").single();
+      if(error)throw error;
+      if(data.status==="pending")alert("Ta publication sera visible après vérification par un modérateur.");
+      renderFeed();
+    }catch(error){if(path)await db.storage.from("media").remove([path]);button.disabled=false;status.textContent="Échec : "+error.message;}
+  };
+  const {data,error}=await db.from("posts").select("*,profiles!posts_author_fkey(username,avatar_path),likes(count),comments(count)").eq("status","visible").order("created_at",{ascending:false}).limit(60);
+  const target=el("btFeed");if(!target)return;
+  if(error){console.warn(error);target.innerHTML=offline();return;}
+  posts=data;
+  liked=new Set(user&&posts.length?(await db.from("likes").select("post_id").eq("user_id",user.id).in("post_id",posts.map(p=>p.id))).data?.map(l=>l.post_id):[]);
+  if(!posts.length){target.innerHTML='<div class="panel"><p>Aucune photo pour le moment. Publie la première !</p></div>';return;}
+  if(view==="swipe")return renderSwipe(target);
+  const grid=make('<div class="photo-grid"></div>');grid.append(...posts.map(card));target.replaceChildren(grid);
+}
+const likeCount=p=>p.likes?.[0]?.count||0,commentCount=p=>p.comments?.[0]?.count||0;
+const inner=p=>`<img src="${esc(imageUrl(p.image_path))}" alt="${esc(p.caption||"Photo de randonnée")}" loading="lazy" draggable="false"><figcaption><div class="bt-who">${avatar(p.profiles)}<b>${esc(p.profiles?.username||"")}</b></div>${esc(p.caption)}${p.place?`<br>📍 ${esc(p.place)}`:""}</figcaption>`;
+async function setLike(post,on){
+  const has=liked.has(post.id);if(has===on)return true;
+  const {error}=on?await db.from("likes").insert({post_id:post.id}):await db.from("likes").delete().eq("post_id",post.id).eq("user_id",user.id);
+  if(error&&error.code!=="23505"){fail(error);return false;}
+  on?liked.add(post.id):liked.delete(post.id);post.likes=[{count:Math.max(0,likeCount(post)+(on?1:-1))}];return true;
+}
+async function report(field,id){
+  if(!user)return needLogin();
+  const reason=prompt("Pourquoi signaler ce contenu ?","Sans lien avec la nature ou la randonnée");
+  if(!reason?.trim())return;
+  const {error}=await db.from("reports").insert({[field]:id,reason:reason.trim().slice(0,200)});
+  if(error?.code==="23505")return alert("Tu as déjà signalé ce contenu.");
+  if(!fail(error))alert("Merci, un modérateur va vérifier.");
+}
+async function removePost(post){
+  if(!confirm("Supprimer cette publication ?"))return;
+  if(fail((await db.from("posts").delete().eq("id",post.id)).error))return;
+  await db.storage.from("media").remove([post.image_path]);renderFeed();
+}
+function card(post){
+  const c=make(`<figure class="photo-card">${inner(post)}</figure>`),cap=c.querySelector("figcaption");
+  const row=make(`<div class="row"><button type="button" class="reset-map" data-a="like"></button><button type="button" class="reset-map" data-a="comments">💬 ${commentCount(post)}</button><button type="button" class="bt-link" data-a="report">Signaler</button>${user&&(user.id===post.author||isMod)?'<button type="button" class="bt-link" data-a="delete">Supprimer</button>':""}</div>`),comments=make('<div class="bt-comments" hidden></div>');
+  cap.append(row,comments);
+  const like=row.querySelector('[data-a="like"]');
+  const paint=()=>{like.textContent=`${liked.has(post.id)?"❤️":"🤍"} ${likeCount(post)}`;like.setAttribute("aria-pressed",String(liked.has(post.id)));like.setAttribute("aria-label",`J’aime (${likeCount(post)})`);};paint();
+  like.onclick=async()=>{if(!user)return needLogin();like.disabled=true;await setLike(post,!liked.has(post.id));like.disabled=false;paint();};
+  row.querySelector('[data-a="comments"]').onclick=()=>{comments.hidden=!comments.hidden;if(!comments.hidden)loadComments(post,comments);};
+  row.querySelector('[data-a="report"]').onclick=()=>report("post_id",post.id);
+  const del=row.querySelector('[data-a="delete"]');if(del)del.onclick=()=>removePost(post);
+  return c;
+}
+async function loadComments(post,box){
+  const {data,error}=await db.from("comments").select("*,profiles!comments_author_fkey(username)").eq("post_id",post.id).order("created_at");
+  if(error){console.warn(error);box.textContent="Commentaires indisponibles.";return;}
+  box.replaceChildren(...data.map(c=>{
+    const line=make(`<p><b>${esc(c.profiles?.username||"")}</b> ${esc(c.body)}${c.status!=="visible"?' <span class="bt-flag">(en modération)</span>':""} <button type="button" class="bt-link">${user&&(user.id===c.author||isMod)?"Supprimer":"Signaler"}</button></p>`);
+    line.querySelector("button").onclick=async()=>{
+      if(user&&(user.id===c.author||isMod)){if(!fail((await db.from("comments").delete().eq("id",c.id)).error))loadComments(post,box);}
+      else report("comment_id",c.id);
+    };return line;
+  }));
+  if(!user){box.append(make("<p><i>Connecte-toi pour commenter.</i></p>"));return;}
+  const form=make('<form><input class="field" maxlength="500" placeholder="Ton commentaire" aria-label="Ton commentaire" required><button class="btn small">Envoyer</button></form>');
+  form.onsubmit=async e=>{e.preventDefault();const body=form.querySelector("input").value.trim();if(!body)return;
+    const button=form.querySelector("button");button.disabled=true;
+    if(fail((await db.from("comments").insert({post_id:post.id,body})).error)){button.disabled=false;return;}
+    loadComments(post,box);};
+  box.append(form);
+}
+
+/* ----- swipe : droite = j'aime, gauche = passer ----- */
+function renderSwipe(target){
+  const post=posts[swipeIndex];
+  if(!post){target.innerHTML='<div class="bt-swipe panel"><p>Tu as tout vu 🎉</p><button type="button" class="btn small">Recommencer</button></div>';target.querySelector("button").onclick=()=>{swipeIndex=0;renderSwipe(target);};return;}
+  const box=make(`<div class="bt-swipe"><figure class="photo-card">${inner(post)}</figure><div class="row"><button type="button" class="reset-map">✕ Passer</button><button type="button" class="btn small">❤️ J’aime</button></div><p><button type="button" class="bt-link">Signaler</button></p></div>`);
+  const fig=box.querySelector("figure"),[pass,like]=box.querySelectorAll(".row button");let busy=false,start=null,dx=0;
+  const next=async yes=>{
+    if(busy)return;if(yes&&!user){fig.style.transform="";return needLogin();}
+    busy=true;if(yes&&!await setLike(post,true)){busy=false;fig.style.transform="";return;}
+    fig.style.transform=`translateX(${yes?120:-120}%) rotate(${yes?12:-12}deg)`;
+    setTimeout(()=>{swipeIndex++;if(box.isConnected)renderSwipe(target);},200);
+  };
+  pass.onclick=()=>next(false);like.onclick=()=>next(true);box.querySelector("p button").onclick=()=>report("post_id",post.id);
+  fig.onpointerdown=e=>{start=e.clientX;dx=0;fig.setPointerCapture(e.pointerId);};
+  fig.onpointermove=e=>{if(start===null)return;dx=e.clientX-start;fig.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;};
+  fig.onpointerup=()=>{if(start===null)return;start=null;Math.abs(dx)>90?next(dx>0):fig.style.transform="";};
+  fig.onpointercancel=()=>{start=null;fig.style.transform="";};
+  target.replaceChildren(box);
+}
+
+/* ----- modération ----- */
+async function countReports(){
+  let n=0;
+  if(isMod){const {count}=await db.from("reports").select("id",{count:"exact",head:true}).eq("handled",false);n=count||0;}
+  document.querySelectorAll("#menuBtn .bt-count,#menuPanel .bt-count").forEach(b=>{b.textContent=n;b.hidden=!n;});
+}
+setInterval(()=>{if(isMod&&!document.hidden)countReports();},60000);
+async function renderModeration(){
+  if(!isMod){modBox.innerHTML='<div class="panel"><p>Page réservée aux modérateurs.</p></div>';return;}
+  const {data,error}=await db.from("reports").select("*,posts(*),comments(*)").eq("handled",false).order("created_at").limit(100);
+  if(error){console.warn(error);modBox.innerHTML=offline();return;}
+  const groups=new Map();
+  data.forEach(r=>{const key=r.post_id?"p"+r.post_id:"c"+r.comment_id;(groups.get(key)||groups.set(key,[]).get(key)).push(r);});
+  if(!groups.size){modBox.innerHTML='<div class="panel"><p>Aucun signalement en attente ✅</p></div>';countReports();return;}
+  const grid=make('<div class="photo-grid"></div>');
+  for(const list of groups.values()){
+    const r=list[0],table=r.post_id?"posts":"comments",item=r[table];if(!item)continue;
+    const c=make(`<figure class="photo-card">${r.post_id?`<img src="${esc(imageUrl(item.image_path))}" alt="">`:""}<figcaption><strong>${r.post_id?"Photo":"Commentaire"}</strong>${esc(r.post_id?item.caption+" "+item.place:item.body)}<br><span class="bt-flag">${list.length} signalement(s)</span><br>${list.map(x=>esc(x.reason)).join("<br>")}<div class="row"><button type="button" class="btn small">Conserver</button><button type="button" class="reset-map">Retirer</button></div></figcaption></figure>`);
+    const decide=async keep=>{
+      if(fail((await db.from(table).update({status:keep?"visible":"removed"}).eq("id",item.id)).error))return;
+      if(!keep&&r.post_id)await db.storage.from("media").remove([item.image_path]);
+      if(fail((await db.from("reports").update({handled:true}).in("id",list.map(x=>x.id))).error))return;
+      renderModeration();countReports();
+    };
+    const [keep,remove]=c.querySelectorAll("button");keep.onclick=()=>decide(true);remove.onclick=()=>decide(false);
+    grid.append(c);
+  }
+  modBox.replaceChildren(grid);
+}
+
+const previous=showPage;
+showPage=function(id){
+  previous(id);toggle(false);
+  menuBtn.classList.toggle("active",!MAIN.includes(id));
+  if(["communaute","compte","profil","moderation"].includes(id))render(id);
+};
+// session existante, ou retour depuis un e-mail de confirmation
+if(configured)connect();
+})();
+</script>
+
 <!-- ... tout le reste de ton site est au-dessus ... -->
 
     <footer class="site-footer">
