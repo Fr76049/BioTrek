@@ -9780,6 +9780,8 @@ header nav{overflow:visible}
 .bt-ring svg *{vector-effect:none}
 .bt-who .bt-ring{margin:7px}
 .bt-portrait .bt-ring{margin:0;display:grid;width:104px}
+.bt-profile .bt-banner{z-index:0;isolation:isolate}
+.bt-profile .bt-portrait{z-index:4;margin-bottom:34px}
 .bt-quest .bt-ring{margin:18px auto;display:grid;width:60px}
 .bt-portrait .bt-pen{z-index:3}
 .fr-unique{--a:#1f7a4d;--b:#d9f7a6}
@@ -9815,7 +9817,7 @@ const BIOTREK_CONFIG = {
   SUPABASE_URL: "https://nnimbqxmffwljsizruef.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_DHjfefks6WGe2NSmnL2xBw_s5e7nD1G",  // clé publique : jamais la clé secret / service_role
   CONTACT_EMAIL: "BioTrek.fr76049@gmail.com",
-  OWNER_ID: "fr76049"  // ton identifiant (affiché dans « Mon compte ») : le contour unique ne sera porté que par toi
+  OWNER_ID: ""  // ton identifiant (affiché dans « Mon compte ») : le contour unique ne sera porté que par toi
 };
 // ▲▲▲
 (function(){
@@ -9919,7 +9921,7 @@ async function setUser(next,event){
 }
 const imageUrl=path=>path?db.storage.from("media").getPublicUrl(path).data.publicUrl:"";
 /* ----- contours ----- */
-const NAMES={feuille:"Couronne de fougères",riviere:"Torrent vivant",soleil:"Zénith",sommet:"Cime des neiges",aurore:"Voile boréal",etoiles:"Voie lactée",corail:"Récif",lave:"Cœur de volcan",glacier:"Givre éternel",or:"Laurier d’or",unique:"Canopée du Gardien"};
+const NAMES={feuille:"Couronne de fougères",riviere:"Torrent vivant",soleil:"Zénith",sommet:"Cime des neiges",aurore:"Voile boréal",etoiles:"Voie lactée",corail:"Récif",lave:"Cœur de volcan",glacier:"Givre éternel",or:"Laurier d’or",unique:"Esprit de la forêt"};
 const RARITY={feuille:"commun",riviere:"commun",soleil:"rare",sommet:"rare",corail:"rare",glacier:"epique",etoiles:"epique",aurore:"epique",lave:"legendaire",or:"legendaire",unique:"unique",fx_neige:"commun",fx_lucioles:"rare",fx_papillons:"epique",fx_etoiles:"legendaire"};
 const RLABEL={commun:"Commun",rare:"Rare",epique:"Épique",legendaire:"Légendaire",unique:"Unique"},RORDER=Object.keys(RLABEL);
 const badge=id=>`<span class="bt-rar r-${RARITY[id]||"commun"}">${RLABEL[RARITY[id]||"commun"]}</span>`;
@@ -9939,7 +9941,7 @@ const ART={
   aurore:()=>[["#4fe0b0","k-spin",56,0],["#8a4fd0","k-back",60,40],["#5ab8ff","k-spin",64,80]].map(([c,k,r,a])=>`<g class="${k}"><ellipse class="k-pulse" rx="${r}" ry="${r-7}" transform="rotate(${a})" fill="none" stroke="${c}" stroke-width="4" opacity=".75"/></g>`).join(""),
   lave:()=>circle(54,"#7a1712",6)+turn(14,i=>`<path class="k-pulse" ${dl(i*.21)} d="M-8-52Q-10-62 ${i%2?3:-3}-${i%3?68:77}Q1-63 8-52Z" fill="${i%2?"#ff9a2e":"#e0341c"}"/>`)+`<g class="k-spin">${circle(54,"#ffd23f",2,'class="k-dash"')}</g>`+[-44,-22,4,28,46].map((x,i)=>`<circle class="k-rise" ${dl(i*.55)} cx="${x}" cy="-44" r="2.5" fill="#ffb02e"/>`).join(""),
   or:()=>circle(53,"#b8860b",3)+circle(57,"#ffe58a",1.5)+[1,-1].map(m=>`<g transform="scale(${m} 1)">${Array.from({length:8},(_,i)=>`<g transform="rotate(${165-i*17})">${leaf(i%2?"#e8b923":"#b8860b",i)}</g>`).join("")}</g>`).join("")+`<path class="k-pulse" d="M-13-58L-16-76L-6-68L0-80L6-68L16-76L13-58Z" fill="#ffd23f" stroke="#8a6200" stroke-width="1.5"/><g class="k-spin">${star(0,-62,1.2,"#fff",0)}${star(0,62,.9,"#fff",.9)}</g>`,
-  unique:()=>`<g class="k-back">${circle(65,"#d9f7a6",1,'stroke-dasharray="2 9"')}</g>`+circle(54,"#5b3a1e",5)+`<g class="k-spin">${circle(54,"#2e8b57",2.5,'class="k-dash"')}</g>`+turn(18,i=>leaf(["#1f7a4d","#57b35a","#a8d65c"][i%3],i))+[45,135,225,315].map((a,i)=>`<g transform="rotate(${a}) translate(0 -60)"><g class="k-pulse" ${dl(i*.5)}>${turn(5,()=>`<ellipse cy="-5" rx="3.5" ry="5.5" fill="#fff" stroke="#e79ab5"/>`)}<circle r="3" fill="#f2b32b"/></g></g>`).join("")+`<g class="k-spin">${turn(5,i=>`<circle class="k-twinkle" ${dl(i*.35)} cy="-74" r="3" fill="#fff27a" stroke="#c9a400"/>`)}</g><g transform="translate(0 61)"><path class="k-sway" d="M0 0C-8-12-24-8-18 2C-14 10-4 6 0 0C4 6 14 10 18 2C24-8 8-12 0 0Z" fill="#3aa6d0" stroke="#10384a"/></g>`
+  unique:()=>circle(54,"#2f5d3a",5)+`<g class="k-spin">${circle(54,"#b9e769",2,'class="k-dash"')}</g>`+[1,-1].map(m=>`<g transform="scale(${m} 1)"><g class="k-pulse"><path d="M16-51C30-62 30-72 27-86M26-64C38-66 46-72 48-82M29-74L18-82M39-68L53-68" fill="none" stroke="#8a5a2b" stroke-width="4.5" stroke-linecap="round"/></g>${[[27,-86],[48,-82],[18,-82],[53,-68]].map((q,i)=>`<circle class="k-twinkle" ${dl(i*.4)} cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#d9ff8f" stroke="#5f9e2f"/>`).join("")}</g>`).join("")+`<g class="k-spin">${turn(6,i=>`<circle class="k-twinkle" ${dl(i*.3)} cy="-61" r="2.6" fill="#fff27a" stroke="#c9a400"/>`)}</g>`+star(0,-60,1.1,"#eaffb0",0)
 };
 const ring=(id,html)=>ART[id]?`<span class="bt-ring">${html}<svg viewBox="-70 -70 140 140" aria-hidden="true">${ART[id]()}</svg></span>`:html;
 const isOwner=id=>Boolean(id)&&(cfg.OWNER_ID?id===cfg.OWNER_ID:(isMod&&id===user?.id));
@@ -10058,7 +10060,7 @@ async function renderProfile(){
   <label>Bio (300 caractères)<textarea class="field" name="bio" maxlength="300">${esc(profile.bio)}</textarea></label>
   <label>Photo de profil<input class="field" type="file" name="avatar" accept="image/*"></label>
   <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
-  <label>Contour<select class="field" name="frame"><option value="">${isOwner(user.id)?"Canopée du Gardien (unique)":"Aucun"}</option>${owned.map(f=>`<option value="${f}"${profile.frame===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
+  <label>Contour<select class="field" name="frame"><option value="">${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${owned.map(f=>`<option value="${f}"${profile.frame===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <label>Effet de bannière<select class="field" name="effect"><option value="">Saison seule</option>${effects.map(f=>`<option value="${f}"${profile.effect===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
   <div class="panel extra"><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
