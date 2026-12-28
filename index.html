@@ -89,6 +89,32 @@ body.bt-motion-reduce .bt-banner::after{display:none}
 .bt-following-list>div{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px 12px 6px 6px}
 
 </style>
+<style>
+
+/* ===== carnet, badge et surprises ===== */
+.bt-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:10001;background:#10251a;color:#f0e2b8;border:1px solid rgba(240,189,101,.45);padding:10px 16px;border-radius:12px;font-size:.86rem;box-shadow:0 10px 30px #0007;max-width:90vw}
+.gv-seal{display:block;margin:10px 4px 0 auto;background:none;border:0;color:var(--moss);opacity:.3;font-size:1rem;cursor:pointer;padding:6px}
+.gv-seal:hover,.gv-seal:focus-visible{opacity:1}
+.gv-fab{position:fixed;left:14px;bottom:14px;z-index:40;width:44px;height:44px;border-radius:50%;border:1px solid #e9d9a8;background:#14362a;font-size:1.2rem;cursor:pointer}
+.gv-back{position:fixed;inset:0;z-index:10000;background:#000a;display:grid;place-items:center;padding:16px}
+.gv-card{position:relative;background:#14362a;color:#f3ecd4;border:1px solid #e9d9a8;border-radius:18px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto;text-align:center;line-height:1.55}
+.gv-card h3{margin:4px 0 8px}.gv-sub{opacity:.7;font-size:.82rem}
+.gv-card input{font:inherit;padding:8px;border-radius:8px;border:0;width:60%;margin-right:8px;text-align:center}
+.gv-card form button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#e9d9a8;color:#14362a;font-weight:700;cursor:pointer}
+.gv-x{position:absolute;right:10px;top:6px;background:none;border:0;color:inherit;font-size:1.6rem;cursor:pointer}
+.gv-link{background:none;border:0;color:#e9d9a8;text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem}.gv-link:disabled{opacity:.5;text-decoration:none}
+.gv-l{display:inline-block;min-width:1.7em;margin:2px;border:1px solid #e9d9a8;border-radius:6px;font-weight:700}
+.gv-badge{display:flex;gap:14px;align-items:center;margin-top:16px}.gv-badge p{margin:4px 0 0;font-size:.88rem}
+.gv-medal{width:84px;height:84px;flex:none}.gv-medal.off{filter:grayscale(1);opacity:.45}
+.r-exclusif{background:#14362a;color:#e9d9a8}
+.egg-fall{position:fixed;top:-50px;z-index:9997;pointer-events:none;animation:egg-fall linear both}
+@keyframes egg-fall{to{transform:translateY(112vh) rotate(360deg)}}
+.egg-night{position:fixed;inset:0;z-index:9996;pointer-events:none;background:#06121a99}
+.egg-night i{position:absolute;width:6px;height:6px;border-radius:50%;background:#eaff8f;box-shadow:0 0 12px 4px #d6ff5c;animation:egg-fly 4s ease-in-out infinite}
+@keyframes egg-fly{50%{transform:translate(30px,-40px);opacity:.2}}
+.egg-owl{position:fixed;left:-90px;top:25vh;font-size:4rem;z-index:9999;pointer-events:none;animation:egg-owl 4s ease-in-out both}
+@keyframes egg-owl{35%{transform:translate(45vw,30px)}55%{transform:translate(50vw,0)}100%{transform:translate(115vw,-20vh)}}
+</style>
   </head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9854,7 +9880,7 @@ header nav{overflow:visible}
 </style>
 <script>
 // ▼▼▼ À REMPLIR (voir le guide d'installation) ▼▼▼
-const BIOTREK_CONFIG = {
+window.BIOTREK_CONFIG = {
   SUPABASE_URL: "https://nnimbqxmffwljsizruef.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_DHjfefks6WGe2NSmnL2xBw_s5e7nD1G",  // clé publique : jamais la clé secret / service_role
   CONTACT_EMAIL: "BioTrek.fr76049@gmail.com",
@@ -9897,7 +9923,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false);});
 
 /* ---------- contact ---------- */
 if(cfg.CONTACT_EMAIL){
-  contactBox.innerHTML=`<div class="panel"><form class="bt-box"><label>Sujet<input class="field" name="subject" maxlength="100" required></label><label>Message<textarea class="field" name="body" maxlength="1500" required></textarea></label><button class="btn">Préparer le mail</button><p>Ton application de messagerie va s’ouvrir. Tu peux aussi écrire à <a href="mailto:${esc(cfg.CONTACT_EMAIL)}">${esc(cfg.CONTACT_EMAIL)}</a>.</p></form></div>`;
+  contactBox.innerHTML=`<div class="panel"><form class="bt-box"><label>Sujet<input class="field" name="subject" maxlength="100" required></label><label>Message<textarea class="field" name="body" maxlength="1500" required></textarea></label><button class="btn">Préparer le mail</button><p>Ton application de messagerie va s’ouvrir. Tu peux aussi écrire à <a href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(cfg.CONTACT_EMAIL)}" target="_blank" rel="noopener">${esc(cfg.CONTACT_EMAIL)}</a>.</p></form></div>`;
   contactBox.querySelector("form").onsubmit=e=>{e.preventDefault();const f=e.target;location.href=`mailto:${cfg.CONTACT_EMAIL}?subject=${encodeURIComponent("[BioTrek] "+f.subject.value)}&body=${encodeURIComponent(f.body.value)}`;};
 }else contactBox.innerHTML=`<div class="panel"><p>L’adresse de contact n’est pas encore configurée.</p></div>`;
 
@@ -9962,9 +9988,9 @@ async function setUser(next,event){
 }
 const imageUrl=path=>path?db.storage.from("media").getPublicUrl(path).data.publicUrl:"";
 /* ----- contours ----- */
-const NAMES={feuille:"Couronne de fougères",riviere:"Torrent vivant",soleil:"Zénith",sommet:"Cime des neiges",aurore:"Voile boréal",etoiles:"Voie lactée",corail:"Récif",lave:"Cœur de volcan",glacier:"Givre éternel",or:"Laurier d’or",unique:"Esprit de la forêt"};
-const RARITY={feuille:"commun",riviere:"commun",soleil:"rare",sommet:"rare",corail:"rare",glacier:"epique",etoiles:"epique",aurore:"epique",lave:"legendaire",or:"legendaire",unique:"unique",fx_neige:"commun",fx_lucioles:"rare",fx_papillons:"epique",fx_etoiles:"legendaire"};
-const RLABEL={commun:"Commun",rare:"Rare",epique:"Épique",legendaire:"Légendaire",unique:"Unique"},RORDER=Object.keys(RLABEL);
+const NAMES={feuille:"Couronne de fougères",riviere:"Torrent vivant",soleil:"Zénith",sommet:"Cime des neiges",aurore:"Voile boréal",etoiles:"Voie lactée",corail:"Récif",lave:"Cœur de volcan",glacier:"Givre éternel",or:"Laurier d’or",unique:"Esprit de la forêt",gardien:"Gardien du vivant"};
+const RARITY={feuille:"commun",riviere:"commun",soleil:"rare",sommet:"rare",corail:"rare",glacier:"epique",etoiles:"epique",aurore:"epique",lave:"legendaire",or:"legendaire",unique:"unique",fx_neige:"commun",fx_lucioles:"rare",fx_papillons:"epique",fx_etoiles:"legendaire",gardien:"exclusif"};
+const RLABEL={commun:"Commun",rare:"Rare",epique:"Épique",legendaire:"Légendaire",unique:"Unique",exclusif:"Exclusif"},RORDER=Object.keys(RLABEL);
 const badge=id=>`<span class="bt-rar r-${RARITY[id]||"commun"}">${RLABEL[RARITY[id]||"commun"]}</span>`;
 const turn=(n,shape,r=0)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${i*360/n+r})">${shape(i)}</g>`).join("");
 const dl=s=>`style="animation-delay:-${s}s"`;
@@ -9984,7 +10010,9 @@ const ART={
   or:()=>circle(53,"#b8860b",3)+circle(57,"#ffe58a",1.5)+[1,-1].map(m=>`<g transform="scale(${m} 1)">${Array.from({length:8},(_,i)=>`<g transform="rotate(${165-i*17})">${leaf(i%2?"#e8b923":"#b8860b",i)}</g>`).join("")}</g>`).join("")+`<path class="k-pulse" d="M-13-58L-16-76L-6-68L0-80L6-68L16-76L13-58Z" fill="#ffd23f" stroke="#8a6200" stroke-width="1.5"/><g class="k-spin">${star(0,-62,1.2,"#fff",0)}${star(0,62,.9,"#fff",.9)}</g>`,
   unique:()=>circle(54,"#2f5d3a",5)+`<g class="k-spin">${circle(54,"#b9e769",2,'class="k-dash"')}</g>`+[1,-1].map(m=>`<g transform="scale(${m} 1)"><g class="k-pulse"><path d="M16-51C30-62 30-72 27-86M26-64C38-66 46-72 48-82M29-74L18-82M39-68L53-68" fill="none" stroke="#8a5a2b" stroke-width="4.5" stroke-linecap="round"/></g>${[[27,-86],[48,-82],[18,-82],[53,-68]].map((q,i)=>`<circle class="k-twinkle" ${dl(i*.4)} cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#d9ff8f" stroke="#5f9e2f"/>`).join("")}</g>`).join("")+`<g class="k-spin">${turn(6,i=>`<circle class="k-twinkle" ${dl(i*.3)} cy="-61" r="2.6" fill="#fff27a" stroke="#c9a400"/>`)}</g>`+star(0,-60,1.1,"#eaffb0",0)
 };
+ART.gardien=()=>circle(54,"#14362a",7)+circle(59,"#e9d9a8",2)+`<g class="k-spin">${turn(12,i=>i%3?leaf(i%2?"#6fbf73":"#a8e063",i):star(0,-63,.9,"#ffe9a8",i*.2))}</g><g class="k-back">${circle(54,"#8fd19e",2,'class="k-dash"')}</g>`;
 window.BT_ART=ART;
+window.BT_DB=async()=>(await connect())?{db,user}:null;
 const ring=(id,html)=>ART[id]?`<span class="bt-ring">${html}<svg viewBox="-70 -70 140 140" aria-hidden="true">${ART[id]()}</svg></span>`:html;
 const isOwner=id=>Boolean(id)&&(cfg.OWNER_ID?id===cfg.OWNER_ID:(isMod&&id===user?.id));
 // le contour unique ne vient jamais de la base : il est réservé à ton identifiant
@@ -10085,7 +10113,7 @@ function renderAccount(){
 }
 
 /* ----- profil ----- */
-const FRAMES={feuille:"Feuillage",riviere:"Rivière",soleil:"Soleil",sommet:"Sommet enneigé",aurore:"Aurore",etoiles:"Nuit étoilée",corail:"Corail",lave:"Lave",glacier:"Glacier",or:"Or"};
+const FRAMES={feuille:"Feuillage",riviere:"Rivière",soleil:"Soleil",sommet:"Sommet enneigé",aurore:"Aurore",etoiles:"Nuit étoilée",corail:"Corail",lave:"Lave",glacier:"Glacier",or:"Or",gardien:"Gardien du vivant"};
 const EFFECTS={fx_neige:["Neige","❄️"],fx_lucioles:["Lucioles","✨"],fx_papillons:["Papillons","🦋"],fx_etoiles:["Étoiles","⭐"]};
 async function renderProfile(){
   const mine=(await db.from("posts").select("id,image_path,caption,status,likes(count)").eq("author",user.id).order("created_at",{ascending:false})).data||[];
@@ -10321,11 +10349,13 @@ showPage=function(id){
 };
 /* ---------- onglet Paramètres ---------- */
 (function(){
-  const nav=document.querySelector("header nav");
-  const b=document.createElement("button");b.type="button";b.dataset.page="parametres";b.textContent="⚙️ Paramètres";
-  b.onclick=()=>showPage("parametres");nav.append(b);
+  const mp=document.getElementById("menuPanel");
+  if(mp&&!mp.querySelector('[data-page="parametres"]')){
+    const b=document.createElement("button");b.type="button";b.dataset.page="parametres";b.textContent="⚙️ Paramètres";
+    b.onclick=()=>showPage("parametres");mp.append(b);
+  }
   const sec=document.createElement("section");sec.id="parametres";sec.className="page hidden";
-  sec.innerHTML='<div class="sectionhead"><div><h2>⚙️ Paramètres</h2><p>Langue, thème et confort de lecture.</p></div></div><div class="bt-body"></div>';
+  sec.innerHTML='<div class="sectionhead" style="background:transparent"><div><h2 style="color:var(--forest)">⚙️ Paramètres</h2><p style="color:var(--muted)">Langue, thème et confort de lecture.</p></div></div><div class="bt-body"></div>';
   document.querySelector("main").append(sec);
   // contenu construit par biotrek-settings.js (langue, apparence, confort, suivis)
   window.addEventListener("load",()=>{
@@ -10355,13 +10385,554 @@ else if(configured)connect();
 <script>
 window.addEventListener("error",function(e){
   try{
+    if(!e||(!e.message&&!e.filename))return;
     var b=document.getElementById("btErrBox")||document.body.appendChild(Object.assign(document.createElement("pre"),{id:"btErrBox"}));
     b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99999;background:#300;color:#fdd;font:11px monospace;padding:8px;max-width:60vw;max-height:30vh;overflow:auto;white-space:pre-wrap;border-radius:6px";
-    b.textContent+=(e.message||e.error)+" @ "+(e.filename||"")+":"+(e.lineno||"")+"\n";
+    b.textContent+=String(e.message||"erreur")+" @ "+(e.filename||"inline")+":"+(e.lineno||"?")+" col "+(e.colno||"?")+"\n";
   }catch(_){}
 },true);
 </script>
-<script src="biotrek-settings.js"></script>
-<script src="biotrek-contact.js"></script>
+<script>
+/* ================= BioTrek · paramètres, langues, confort ================= */
+(function(){
+"use strict";
+const SKEY="biotrek_settings_v1";
+const DEFAULTS={lang:null,theme:"clair",font:16,compact:false,wide:false,fx:true,underline:false,autoTheme:false};
+let S=Object.assign({},DEFAULTS);
+try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY)||"{}"));}catch(e){}
+const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- application des préférences ---------- */
+function applyPrefs(){
+  const r=document.documentElement,b=document.body;
+  const dark=S.theme==="sombre"||(S.theme==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches);
+  r.classList.toggle("bt-dark",dark);
+  b.classList.toggle("bt-compact",!!S.compact);
+  b.classList.toggle("bt-wide",!!S.wide);
+  b.classList.toggle("bt-nofx",!S.fx);
+  b.classList.toggle("bt-big",Number(S.font)>16.5);
+  b.classList.toggle("bt-small",Number(S.font)<15.5);
+  b.classList.toggle("bt-underline",!!S.underline);
+  r.style.fontSize=Number(S.font||16)+"px";
+  b.style.fontSize="";
+}
+applyPrefs();
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",applyPrefs);
+
+/* ---------- système de traduction ---------- */
+const LANGS={fr:"Français",en:"English",es:"Español",de:"Deutsch",it:"Italiano",pt:"Português",nl:"Nederlands",pl:"Polski",ru:"Русский",tr:"Türkçe",ar:"العربية",zh:"中文 (简体)",ja:"日本語",ko:"한국어",hi:"हिन्दी"};
+const LANGLIST=[["fr","Français"],["en","English"],["es","Español"],["de","Deutsch"],["it","Italiano"],["pt","Português"],["nl","Nederlands"],["pl","Polski"],["ru","Русский"],["tr","Türkçe"],["ar","العربية"],["zh","中文 (简体)"],["ja","日本語"],["ko","한국어"],["hi","हिन्दी"],["uk","Українська"],["sv","Svenska"],["cs","Čeština"],["ro","Română"],["el","Ελληνικά"],["he","עברית"],["id","Bahasa Indonesia"],["vi","Tiếng Việt"],["th","ไทย"]];
+const rtl=l=>/^(ar|he|fa|ur)$/.test(l);
+let dict={},dictLang=null,translating=false;
+
+function detectLang(){
+  if(S.lang)return S.lang;
+  const nav=(navigator.languages&&navigator.languages[0])||navigator.language||"fr";
+  return nav.slice(0,2).toLowerCase();
+}
+let CUR=detectLang();
+if(!LANGS[CUR])CUR="fr";
+
+const cacheKey=l=>"bt_tr_"+l;
+async function loadDict(l){
+  if(dictLang===l)return;
+  dictLang=l;dict={};
+  if(l==="fr")return;
+  const cached=localStorage.getItem(cacheKey(l));
+  if(cached){try{dict=JSON.parse(cached);return;}catch(e){}}
+  try{
+    const r=await fetch("translations/"+l+".json",{cache:"force-cache"});
+    if(r.ok){dict=await r.json();localStorage.setItem(cacheKey(l),JSON.stringify(dict));}
+  }catch(e){}
+}
+const tr=s=>{if(!s)return s;const k=s.trim();if(dict[k])return dict[k];const m=k.match(/^([\s\S]*?)\s*[:\-–]\s*$/);if(m&&dict[m[1]])return dict[m[1]]+" :";return s;};
+
+/* traduit le texte des nœuds visibles (les balises restent intactes) */
+const SKIP={SCRIPT:1,STYLE:1,NOSCRIPT:1,TEXTAREA:1,CODE:1,PRE:1,svg:1,SVG:1};
+function walk(node){
+  const w=document.createTreeWalker(node,NodeFilter.SHOW_TEXT,{acceptNode(n){
+    if(!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+    let p=n.parentElement;if(!p||SKIP[p.tagName])return NodeFilter.FILTER_REJECT;
+    if(p.closest(".leaflet-container,[data-notr]"))return NodeFilter.FILTER_REJECT;
+    if(!dict[n.nodeValue.trim()])return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT;
+  }});
+  const list=[];let n;while((n=w.nextNode()))list.push(n);
+  for(const t of list){const k=t.nodeValue.trim();const v=dict[k];if(!v)continue;
+    t.nodeValue=t.nodeValue.replace(k,v);}
+}
+async function translate(root){
+  if(CUR==="fr")return;
+  await loadDict(CUR);
+  if(!Object.keys(dict).length)return;
+  if(translating)return;translating=true;
+  try{walk(root||document.body);}finally{translating=false;}
+}
+
+/* traduction automatique (service libre) pour les langues sans fichier */
+async function autoTranslate(from,to){
+  const strings=new Set();
+  document.body.querySelectorAll("h1,h2,h3,h4,p,button,label,summary,span,li,th,td,option,a").forEach(e=>{
+    if(e.children.length)return;
+    const t=e.textContent.trim();
+    if(t.length>1&&t.length<220&&!/^[\d\s.,%:–-]+$/.test(t)&&!e.closest(".leaflet-container,[data-notr]"))strings.add(t);
+  });
+  const list=[...strings].slice(0,600),out={};
+  for(let i=0;i<list.length;i+=40){
+    const chunk=list.slice(i,i+40);
+    try{
+      const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl="+from+"&tl="+to+"&dt=t&q="+encodeURIComponent(chunk.join("\n")));
+      if(!r.ok)throw 0;
+      const data=await r.json();
+      const full=(data[0]||[]).map(x=>x[0]).join("");
+      const parts=full.split("\n");
+      chunk.forEach((s,j)=>out[s]=(parts[j]||s));
+    }catch(e){}
+  }
+  dict=out;dictLang=to;
+  try{localStorage.setItem(cacheKey(to),JSON.stringify(out));}catch(e){}
+}
+
+/* applique la langue */
+async function setLang(l){
+  CUR=l;S.lang=l;save();
+  document.documentElement.lang=l;
+  document.documentElement.dir=rtl(l)?"rtl":"ltr";
+  if(l!=="fr"){
+    await loadDict(l);
+    if(!Object.keys(dict).length){await autoTranslate("fr",l);}
+  }
+  translate(document.body);
+  // retraduit le contenu re-rendu plus tard
+  new MutationObserver(muts=>{
+    if(translating||CUR==="fr")return;
+    clearTimeout(window.__btTrT);
+    window.__btTrT=setTimeout(()=>{translate(document.body);},350);
+  }).observe(document.body,{childList:true,subtree:true});
+  document.dispatchEvent(new CustomEvent("biotrek:lang"));
+}
+
+/* ---------- page paramètres ---------- */
+let built=false;
+function buildSettings(){
+  if(built)return;
+  try{_buildSettings();}catch(err){console.error("Paramètres :",err);window.__btSettingsError=String(err&&err.stack||err);}
+}
+function _buildSettings(){
+  const nav=document.querySelector("header nav");
+  // le bouton va dans le menu regroupé, pas dans la barre
+  let btn=document.querySelector('[data-page="parametres"]');
+  if(!btn){btn=document.createElement("button");btn.type="button";btn.dataset.page="parametres";btn.textContent="⚙️ Paramètres";}
+  const host=document.getElementById("menuPanel")||nav;
+  if(host&&btn.parentElement!==host){
+    const contact=host.querySelector('[data-page="contact"]');
+    contact?contact.before(btn):host.append(btn);
+  }
+  if(!btn.dataset.wired){
+    btn.dataset.wired="1";
+    btn.onclick=e=>{e.preventDefault();e.stopPropagation();
+      if(typeof showPage==="function")showPage("parametres");
+      const p=document.getElementById("menuPanel");if(p)p.hidden=true;
+      const m=document.getElementById("menuBtn");if(m)m.setAttribute("aria-expanded","false");
+    };
+  }
+  let sec=document.getElementById("parametres");
+  if(!sec){sec=document.createElement("section");sec.id="parametres";sec.className="page hidden";document.querySelector("main").append(sec);}
+  if(sec.dataset.keep&&sec.querySelector(".bt-body")&&sec.querySelector(".bt-body").children.length){built=true;return;}
+  built=true;
+  sec.innerHTML=`<div class="sectionhead" style="background:transparent"><div><h2 style="color:var(--forest)">⚙️ Paramètres</h2><p style="color:var(--muted)">Personnalise BioTrek : langue, thème et confort de lecture.</p></div></div>
+  <div class="bt-body"><div class="bt-settings">
+    <div class="panel"><h3>🌍 Langue</h3>
+      <div class="bt-set-lang">
+        <label>Langue de l’interface<select class="field" id="btSetLang">${LANGLIST.map(([c,n])=>`<option value="${c}">${n}</option>`).join("")}</select></label>
+      </div>
+      <p><small>Par défaut BioTrek prend la langue de ton appareil. Une langue sans traduction enregistrée est traduite automatiquement (nécessite une connexion).</small></p>
+    </div>
+    <div class="panel"><h3>🎨 Apparence</h3>
+      <div class="bt-set-row"><span>Thème<small>Clair, sombre ou celui de l’appareil</small></span><select class="field" id="btSetTheme" style="width:auto"><option value="clair">☀️ Clair</option><option value="sombre">🌙 Sombre</option><option value="auto">🖥️ Suivre l’appareil</option></select></div>
+    </div>
+    <div class="panel"><h3>🖥️ Confort</h3>
+      <div class="bt-set-row"><span>Taille du texte<small>${""}</small></span><input type="range" id="btSetFont" min="13" max="21" step="1"></div>
+      <div class="bt-set-row"><span>Mode compact<small>Réduit les espacements pour voir plus de contenu</small></span><input type="checkbox" class="bt-switch" id="btSetCompact"></div>
+      <div class="bt-set-row"><span>Pleine largeur<small>Utilise tout l’écran</small></span><input type="checkbox" class="bt-switch" id="btSetWide"></div>
+      <div class="bt-set-row"><span>Animations<small>Effets de saison, contours animés</small></span><input type="checkbox" class="bt-switch" id="btSetFx"></div>
+      <div class="bt-set-row"><span>Souligner les liens<small>Meilleure lisibilité</small></span><input type="checkbox" class="bt-switch" id="btSetUnderline"></div>
+    </div>
+    <div class="panel"><h3>👣 Personnes suivies</h3><div id="btFollowList" class="bt-following-list"></div></div>
+    <div class="panel"><button class="reset-map" id="btSetReset">↺ Rétablir les réglages par défaut</button></div>
+  </div></div>`;
+  const sl=sec.querySelector("#btSetLang"),th=sec.querySelector("#btSetTheme"),fo=sec.querySelector("#btSetFont"),
+        co=sec.querySelector("#btSetCompact"),wi=sec.querySelector("#btSetWide"),fx=sec.querySelector("#btSetFx"),un=sec.querySelector("#btSetUnderline");
+  sl.value=CUR;th.value=S.theme;fo.value=S.font;co.checked=S.compact;wi.checked=S.wide;fx.checked=S.fx;un.checked=S.underline;
+  sl.onchange=()=>setLang(sl.value);
+  th.onchange=()=>{S.theme=th.value;save();applyPrefs();};
+  fo.oninput=()=>{S.font=+fo.value;save();applyPrefs();};
+  co.onchange=()=>{S.compact=co.checked;save();applyPrefs();};
+  wi.onchange=()=>{S.wide=wi.checked;save();applyPrefs();};
+  fx.onchange=()=>{S.fx=fx.checked;save();applyPrefs();};
+  un.onchange=()=>{S.underline=un.checked;save();applyPrefs();};
+  const fl=sec.querySelector("#btFollowList");
+  const paintFollow=()=>{
+    let list=[];try{list=JSON.parse(localStorage.getItem("biotrek_following_v1")||"[]");}catch(e){}
+    fl.innerHTML=list.length?list.map(n=>`<div><span class="bt-avatar fr-suivi" aria-hidden="true">${esc((n[0]||"?").toUpperCase())}</span><b>${esc(n)}</b><button type="button" class="bt-link" data-unfollow="${esc(n)}">Ne plus suivre</button></div>`).join(""):'<small>Aucune personne suivie pour le moment. Ouvre un profil et clique sur « ➕ Suivre ».</small>';
+    fl.querySelectorAll("[data-unfollow]").forEach(b=>b.onclick=()=>{
+      const n=b.dataset.unfollow,l=list.filter(x=>x!==n);
+      localStorage.setItem("biotrek_following_v1",JSON.stringify(l));
+      if(window.BT_FOLLOW){const s=new Set(l);if(s.has(n)){s.delete(n);localStorage.setItem("biotrek_following_v1",JSON.stringify([...s]));}}
+      paintFollow();document.dispatchEvent(new CustomEvent("biotrek:follow"));
+    });
+  };
+  paintFollow();sec.addEventListener("click",()=>setTimeout(paintFollow,0));
+  // les champs sont recréés par le site : on les relie à chaque affichage de la page
+  const wire=()=>{
+    const g=id=>sec.querySelector("#"+id);const L=g("btSetLang"),T=g("btSetTheme"),F=g("btSetFont"),C=g("btSetCompact"),W=g("btSetWide"),X=g("btSetFx"),U=g("btSetUnderline"),R=g("btSetReset");
+    if(L&&!L.dataset.w){L.dataset.w=1;L.value=CUR;L.onchange=()=>setLang(L.value);}
+    if(T&&!T.dataset.w){T.dataset.w=1;T.value=S.theme;T.onchange=()=>{S.theme=T.value;save();applyPrefs();};}
+    if(F&&!F.dataset.w){F.dataset.w=1;F.value=S.font;F.oninput=()=>{S.font=+F.value;save();applyPrefs();};}
+    [[C,"compact"],[W,"wide"],[X,"fx"],[U,"underline"]].forEach(([el,key])=>{if(el&&!el.dataset.w){el.dataset.w=1;el.checked=!!S[key];el.onchange=()=>{S[key]=el.checked;save();applyPrefs();};}});
+    if(R&&!R.dataset.w){R.dataset.w=1;R.onclick=()=>{S=Object.assign({},DEFAULTS,{lang:S.lang});save();applyPrefs();L&&(L.value=CUR);T&&(T.value=S.theme);F&&(F.value=S.font);C&&(C.checked=S.compact);W&&(W.checked=S.wide);X&&(X.checked=S.fx);U&&(U.checked=S.underline);};}
+  };
+  new MutationObserver(wire).observe(sec,{childList:true,subtree:true});
+  wire();
+  sec.querySelector("#btSetReset").onclick=()=>{S=Object.assign({},DEFAULTS,{lang:S.lang});save();applyPrefs();sl.value=CUR;th.value=S.theme;fo.value=S.font;co.checked=S.compact;wi.checked=S.wide;fx.checked=S.fx;un.checked=S.underline;};
+}
+
+/* ---------- lancement ---------- */
+function start(){
+  buildSettings();
+  if(window.__btSettingsError){
+    const e=document.createElement("pre");e.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99999;background:#300;color:#fdd;font:11px monospace;padding:8px;max-width:60vw;white-space:pre-wrap;border-radius:6px";
+    e.textContent="Paramètres: "+window.__btSettingsError;document.body.append(e);
+  }
+  document.documentElement.lang=CUR;document.documentElement.dir=rtl(CUR)?"rtl":"ltr";
+  if(CUR!=="fr")setLang(CUR);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+window.BT_SETTINGS={get:()=>S,setLang,applyPrefs,translate,build:buildSettings};
+})();
+
+</script>
+<script>
+/* ================= BioTrek · contact + abonnement (follow) ================= */
+(function(){
+"use strict";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;","&gt;":"&gt;",'"':"&quot;"}[c]));
+const MAIL="BioTrek.fr76049@gmail.com";
+const FS_KEY="biotrek_following_v1";
+const gmail=(su,body)=>"https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(MAIL)+"&su="+encodeURIComponent(su)+(body?"&body="+encodeURIComponent(body):"");
+const myFollow=()=>{try{return new Set(JSON.parse(localStorage.getItem(FS_KEY)||"[]"));}catch(e){return new Set();}};
+const saveFollow=s=>{try{localStorage.setItem(FS_KEY,JSON.stringify([...s]));}catch(e){}};
+
+/* ---------- page contact ---------- */
+function buildContact(){
+  const sec=document.getElementById("contact");if(!sec)return;
+  // onglet contact dans le menu regroupé (celui créé par le site peut être masqué)
+  const mp=document.getElementById("menuPanel");
+  if(mp&&!mp.querySelector('[data-page="contact"]')){
+    const b=document.createElement("button");b.type="button";b.dataset.page="contact";b.textContent="✉️ Me contacter";
+    b.onclick=e=>{e.preventDefault();e.stopPropagation();if(typeof showPage==="function")showPage("contact");mp.hidden=true;};mp.append(b);
+  }
+  const box=sec.querySelector(".bt-body")||sec;
+  box.innerHTML=`<div class="panel"><form class="bt-box" id="btContactForm" data-notr>
+    <label>Ton nom<input class="field" name="name" maxlength="60"></label>
+    <label>Ton e-mail (facultatif, pour te répondre)<input class="field" type="email" name="mail" maxlength="120"></label>
+    <label>Sujet<input class="field" name="subject" maxlength="100" required></label>
+    <label>Message<textarea class="field" name="body" maxlength="1500" required></textarea></label>
+    <button class="btn" type="submit">📧 Envoyer le message</button>
+    <p>Ton message part directement à <a id="btContactMail" target="_blank" rel="noopener" href="${esc(gmail("[BioTrek] Contact"))}">${esc(MAIL)}</a>. Clique sur l’adresse pour écrire depuis Gmail avec le destinataire déjà rempli.</p>
+    <p class="gbif-status" id="btContactStatus" role="status"></p>
+  </form></div>`;
+  const form=box.querySelector("#btContactForm"),status=box.querySelector("#btContactStatus");
+  const link=box.querySelector("#btContactMail");
+  form.oninput=()=>{
+    const s=(form.subject.value||"").trim(),b=form.body.value||"",n=form.name.value.trim(),m=form.mail.value.trim();
+    const body=(n?n+"\n":"")+(m?"Répondre à : "+m+"\n":"")+"\n"+b;
+    link.href=gmail("[BioTrek] "+(s||"Contact"),body);
+  };
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const n=form.name.value.trim(),m=form.mail.value.trim(),s=form.subject.value.trim(),b=form.body.value.trim();
+    if(!s||!b)return;
+    status.textContent="Envoi en cours…";
+    const body=(n?n+"\n":"")+(m?"Répondre à : "+m+"\n":"")+"\n"+b;
+    // 1) envoi direct sans quitter le site
+    try{
+      const r=await fetch("https://formsubmit.co/ajax/"+encodeURIComponent(MAIL),{
+        method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({_subject:"[BioTrek] "+s,_template:"table",Nom:n||"—",Email:m||"—",Sujet:s,Message:b})
+      });
+      const j=await r.json().catch(()=>({}));
+      // FormSubmit répond parfois « 200 » sans envoyer (adresse pas encore activée) : on lit sa réponse
+      if(r.ok&&String(j.success)==="true"){status.textContent="✅ Message envoyé ! Réponse à ton adresse si tu l’as indiquée.";form.reset();form.oninput();return;}
+      console.warn("FormSubmit :",j.message);
+    }catch(err){console.warn(err);}
+    // 2) sinon : le message reste dans le formulaire et part par Gmail
+    status.textContent="⚠️ L’envoi direct n’a pas fonctionné. ";
+    const a=document.createElement("a");a.href=gmail("[BioTrek] "+s,body);a.target="_blank";a.rel="noopener";a.textContent="Envoyer avec Gmail";status.append(a);
+  };
+}
+
+/* ---------- contours : contour « Suivi » pour les personnes suivies ---------- */
+function injectFollowFrame(){
+  const ART=window.BT_ART;if(!ART||ART.suivi)return;
+  ART.suivi=()=>`<g class="k-ring">${Array.from({length:18},(_,i)=>`<circle cx="${Math.cos(i/18*6.283)*62}" cy="${Math.sin(i/18*6.283)*62}" r="${i%2?2.2:3.4}" fill="${i%2?"#ffd9a8":"#d4562f"}" class="k-twinkle" style="animation-delay:-${i*.18}s"/>`).join("")}</g>`+
+    `<circle r="54" fill="none" stroke="#d4562f" stroke-width="4" stroke-dasharray="18 10" class="k-dash"/>`+
+    `<circle r="59" fill="none" stroke="#ffd9a8" stroke-width="2" opacity=".9"/>`;
+}
+
+/* ---------- bouton follow sur les profils ---------- */
+function followButton(username){
+  const b=document.createElement("button");b.type="button";b.className="bt-followbtn";
+  let confirmed=false;
+  const paint=()=>{const on=myFollow().has(username);b.setAttribute("aria-pressed",String(on));b.textContent=on?(confirmed?"Suivi":"Suivi ✓"):"➕ Suivre";};
+  b.onclick=e=>{e.stopPropagation();const s=myFollow();
+    if(s.has(username)){s.delete(username);confirmed=false;}
+    else{s.add(username);confirmed=true;showFollowPopup(username);}
+    saveFollow(s);paint();
+    document.querySelectorAll("[data-follow]").forEach(x=>{if(x.dataset.follow===username)x.setAttribute("aria-pressed",String(s.has(username)));});
+    refreshFeedMarks();};
+  paint();b.dataset.follow=username;return b;
+}
+function refreshFeedMarks(){
+  document.querySelectorAll(".bt-who").forEach(w=>{
+    const b=w.querySelector("b");if(!b)return;
+    const name=b.textContent.trim();if(!name)return;
+    const av=w.querySelector(".bt-avatar");if(!av)return;
+    const on=myFollow().has(name);
+    av.classList.toggle("fr-suivi",on);
+    // rendre la photo et le nom cliquables vers le profil
+    av.style.cursor="pointer";b.style.cursor="pointer";
+    if(!b.dataset.member){b.dataset.member=name;b.title="Voir le profil de "+name;}
+    if(!w.querySelector(".bt-followbtn"))w.append(followButton(name));
+  });
+}
+
+function showFollowPopup(username){
+  document.querySelectorAll(".bt-followpop").forEach(x=>x.remove());
+  const pop=document.createElement("div");pop.className="bt-followpop";
+  pop.innerHTML=`<b>✅ Tu suis ${esc(username)}</b><span>Son contour de profil « Suivi » est maintenant actif : un anneau orange unique, différent du contour du créateur. Tu le retrouveras dans la liste des personnes suivies (Paramètres → Suivi).</span>`;
+  pop.style.cssText="position:fixed;right:18px;bottom:18px;max-width:320px;background:#183d32;color:#fff;padding:14px 16px;border-radius:14px;box-shadow:0 10px 30px #0006;z-index:9999;font-size:.85rem;display:grid;gap:6px;animation:bt-in .3s ease both";
+  document.body.append(pop);
+  setTimeout(()=>pop.remove(),6000);
+}
+function followConfirm(username){
+  if(!window.confirm("Suivre "+username+" ? Son profil portera le contour « Suivi »."))return;
+  const s=myFollow();s.add(username);saveFollow(s);refreshFeedMarks();
+}
+
+/* ---------- observer le DOM pour appliquer follow + contour ---------- */
+function watch(){
+  const run=()=>{refreshFeedMarks();
+    // profil affiché : bouton follow sous le nom
+    const prof=document.querySelector("#profil .bt-profile");
+    if(prof){const name=prof.querySelector(".bt-name")?.textContent?.trim();
+      if(name&&!prof.querySelector(".bt-followbtn")){
+        const holder=document.createElement("div");holder.style.textAlign="center";holder.append(followButton(name));
+        prof.querySelector(".bt-name")?.after(holder);
+      }
+      const av=prof.querySelector(".bt-avatar");if(av&&name)av.classList.toggle("fr-suivi",myFollow().has(name));
+    }
+  };
+  new MutationObserver(()=>{clearTimeout(window.__btFw);window.__btFw=setTimeout(run,120);}).observe(document.body,{childList:true,subtree:true});
+  run();
+}
+
+/* ---------- ouvrir le profil d'un membre depuis sa photo ---------- */
+function openMemberProfile(username){
+  if(!username)return;
+  if(typeof showPage==="function")showPage("profil");
+  setTimeout(()=>{
+    const box=document.querySelector("#profil .bt-body")||document.getElementById("profil");
+    if(!box)return;
+    box.innerHTML=`<div class="panel bt-box"><h3>${esc(username)}</h3><p>Chargement du profil…</p><p><button type="button" class="reset-map" id="btBackProfile">← Retour</button></p></div>`;
+    const back=box.querySelector("#btBackProfile");if(back)back.onclick=()=>{if(typeof showPage==="function")showPage("communaute");};
+    const db=window.supabase&&window.BIOTREK_CONFIG?window.supabase.createClient(window.BIOTREK_CONFIG.SUPABASE_URL,window.BIOTREK_CONFIG.SUPABASE_ANON_KEY):null;
+    if(!db){box.innerHTML=`<div class="panel bt-box"><h3>${esc(username)}</h3><p>Profil indisponible hors connexion.</p></div>`;return;}
+    db.from("profiles").select("*").eq("username",username).maybeSingle().then(({data,error})=>{
+      if(error||!data){box.innerHTML=`<div class="panel bt-box"><h3>${esc(username)}</h3><p>Profil introuvable.</p></div>`;return;}
+      const follow=document.createElement("div");follow.style.textAlign="center";follow.append(followButton(data.username));
+      const url=data.avatar_path?db.storage.from("media").getPublicUrl(data.avatar_path).data.publicUrl:"";
+      const avHtml=url?`<img class="bt-avatar${myFollow().has(data.username)?" fr-suivi":""}" src="${esc(url)}" alt="">`:`<span class="bt-avatar${myFollow().has(data.username)?" fr-suivi":""}" aria-hidden="true">${esc((data.username||"?")[0].toUpperCase())}</span>`;
+      box.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"></div>
+        <div class="bt-portrait">${avHtml}</div>
+        <h3 class="bt-name">${esc(data.username)}</h3>
+        <p class="bt-bio">${esc(data.bio||"Pas encore de bio.")}</p>
+        <div class="row" style="justify-content:center"><button type="button" class="reset-map" id="btBackProfile2">← Retour à la communauté</button></div></div>`;
+      const bk=box.querySelector("#btBackProfile2");if(bk)bk.onclick=()=>{if(typeof showPage==="function")showPage("communaute");};
+      box.querySelector(".bt-name").after(follow);
+      refreshFeedMarks();
+    });
+  },60);
+}
+function wireProfileClicks(){
+  const go=e=>{
+    const tgt=e.target.closest&&e.target.closest(".bt-avatar,.bt-who b");
+    if(!tgt)return;
+    const who=tgt.closest(".bt-who");if(!who)return;
+    if(tgt.classList.contains("bt-followbtn"))return;
+    const name=who.querySelector("b");
+    e.preventDefault();e.stopPropagation();
+    openMemberProfile(name?name.textContent.trim():"");
+  };
+  document.addEventListener("click",go,true);
+  document.addEventListener("pointerup",e=>{if(e.pointerType==="touch")go(e);},true);
+}
+
+function start(){injectFollowFrame();buildContact();watch();wireProfileClicks();
+  document.addEventListener("biotrek:lang",()=>{buildContact();});
+  document.addEventListener("biotrek:follow",()=>refreshFeedMarks());
+  const sec=document.getElementById("contact");if(!sec)return;
+  new MutationObserver(()=>{if(sec.querySelector("#btContactForm"))return;buildContact();}).observe(sec,{childList:true,subtree:true});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+window.BT_FOLLOW={openProfile:openMemberProfile,list:()=>[...myFollow()],toggle:n=>{const s=myFollow();s.has(n)?s.delete(n):s.add(n);saveFollow(s);refreshFeedMarks();}};
+})();
+
+</script>
+<script>
+/* ================= BioTrek · extras ================= */
+(function(){
+"use strict";
+const K="biotrek_gardien_v1",KEY="sylve";
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s),(c,i)=>c.charCodeAt(0)^KEY.charCodeAt(i%KEY.length)));
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const D=JSON.parse(dec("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"));
+const fresh=()=>({step:-1,ans:[],since:0,claimed:false,at:0});
+let st=fresh();
+const load=o=>{if(o&&Number.isInteger(o.step)&&Array.isArray(o.ans))st=Object.assign(fresh(),o);};
+try{load(JSON.parse(localStorage.getItem(K)));}catch(e){}
+const N=D.steps.length,done=()=>st.step>=N;
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;e.dataset.notr="1";return e;};
+
+/* ----- sauvegarde : appareil + compte ----- */
+let synced=null;
+const save=()=>{st.at=Date.now();try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}push();};
+async function account(){try{const a=window.BT_DB&&await window.BT_DB();return a&&a.user?a:null;}catch(e){return null;}}
+async function push(){const a=await account();if(!a)return;try{await a.db.auth.updateUser({data:{gardien:st}});await claim(a);}catch(e){console.warn(e);}}
+async function claim(a){
+  if(!done()||st.claimed)return;
+  const {data,error}=await a.db.rpc("claim_gardien",{proof:st.ans.join("|")});
+  if(!error&&data){st.claimed=true;try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}toast("🛡️ Contour « Gardien du vivant » débloqué : choisis-le dans ton profil.",5000);}
+}
+async function sync(){
+  const a=await account();if(!a||synced===a.user.id)return;synced=a.user.id;
+  const remote=a.user.user_metadata&&a.user.user_metadata.gardien;
+  if(remote&&remote.step>st.step){load(remote);try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
+  else if(st.step>=0)await push();
+  try{await claim(a);}catch(e){}
+  refresh(true);
+}
+
+function toast(msg,ms){
+  document.querySelectorAll(".bt-toast").forEach(x=>x.remove());
+  const t=el("div","bt-toast");t.textContent=msg;t.setAttribute("role","status");document.body.append(t);setTimeout(()=>t.remove(),ms||3200);
+}
+
+/* ----- fenêtre du carnet ----- */
+let dlg=null,timer=null;
+const close=()=>{dlg&&dlg.remove();dlg=null;clearInterval(timer);};
+function open(html){
+  close();dlg=el("div","gv-back",`<div class="gv-card" role="dialog" aria-modal="true" aria-label="Carnet du Gardien"><button type="button" class="gv-x" aria-label="Fermer">×</button>${html}</div>`);
+  dlg.onclick=e=>{if(e.target===dlg||e.target.closest(".gv-x"))close();};document.body.append(dlg);return dlg.firstElementChild;
+}
+const letters=()=>D.steps.slice(0,Math.max(0,st.step)).map(s=>s.l).filter(Boolean);
+const tiles=()=>letters().map(l=>`<span class="gv-l">${l}</span>`).join("")||"<i>aucune</i>";
+function journal(){
+  if(done())return victory();
+  const s=D.steps[st.step];
+  open(`<h3>📜 Carnet du Gardien</h3><p class="gv-sub">Sceau ${st.step+1} sur ${N} · progression sauvegardée</p><p>${s.go}</p><p>Lettres recueillies : ${tiles()}</p>
+  <button type="button" class="gv-link">Abandonner et recommencer</button>`).querySelector(".gv-link").onclick=()=>{if(confirm("Effacer toute la progression de l’enquête ?")){st=fresh();save();close();refresh(true);}};
+}
+function riddle(){
+  const i=st.step,s=D.steps[i];
+  const c=open(`<h3>❦ Sceau ${i+1}</h3><p>${s.q}</p>${i===N-1?`<p>${tiles()}</p>`:""}<form><input maxlength="30" autocomplete="off" aria-label="Ta réponse"><button>Sceller</button></form><p class="gv-msg" role="status"></p><div class="gv-hints"></div>`);
+  const box=c.querySelector(".gv-hints"),msg=c.querySelector(".gv-msg");
+  const delays=[0,4,8];let shown=0;
+  const paint=()=>{
+    if(shown>=s.h.length){box.textContent="";box.append(...s.h.map(h=>el("p",null,"💡 "+h)));return;}
+    const left=Math.ceil((st.since+delays[shown]*60000-Date.now())/60000);
+    box.innerHTML=s.h.slice(0,shown).map(h=>`<p>💡 ${h}</p>`).join("")+`<button type="button" class="gv-link" ${left>0?"disabled":""}>Indice ${shown+1}${left>0?` (dans ${left} min)`:""}</button>`;
+    box.querySelector("button").onclick=()=>{shown++;paint();};
+  };
+  paint();timer=setInterval(paint,20000);
+  c.querySelector("form").onsubmit=async e=>{
+    e.preventDefault();const v=norm(c.querySelector("input").value);if(!v)return;
+    if(await sha(KEY+i+v)!==s.a){msg.textContent="Le sceau reste clos.";return;}
+    if(st.step!==i)return;
+    st.ans[i]=v;st.step=i+1;st.since=Date.now();save();refresh(true);
+    if(done())return victory();
+    open(`<h3>✨ Sceau brisé</h3>${s.l?`<p>Tu recueilles une lettre : <span class="gv-l">${s.l}</span></p>`:""}<p>${D.steps[st.step].go}</p>`);
+  };
+}
+const medal=on=>`<svg class="gv-medal${on?"":" off"}" viewBox="-70 -70 140 140" aria-hidden="true"><circle r="62" fill="#14362a" stroke="#e9d9a8" stroke-width="5"/><circle r="50" fill="none" stroke="#8fd19e" stroke-width="2" stroke-dasharray="3 7"/><path d="M0 34V-4" stroke="#e9d9a8" stroke-width="7" stroke-linecap="round"/><path d="M0-42C24-40 38-22 30-4C22 8 8 8 0-2C-8 8-22 8-30-4C-38-22-24-40 0-42Z" fill="#6fbf73"/><path d="M-22 38Q0 28 22 38" fill="none" stroke="#e9d9a8" stroke-width="4" stroke-linecap="round"/></svg>`;
+function victory(){
+  open(`${medal(true)}<h3>Gardien du vivant</h3><p>Les dix sceaux sont brisés. Le badge est à toi.</p><p>${st.claimed?"Ton contour exclusif est débloqué : choisis-le avec le crayon de ton profil.":"Connecte-toi à ton compte pour débloquer le contour de photo de profil exclusif."}</p>`);
+  burst(["🌿","🍃","✨","🦋"],60);
+}
+
+/* ----- badge visible avant de commencer ----- */
+function badgeCard(){
+  const d=el("div","panel gv-badge",`${medal(done())}<div><b>Gardien du vivant</b><p>${done()?"Obtenu. Tu veilles désormais sur le vivant.":"🔒 Badge et contour exclusif. Personne ne te dira par où commencer… mais le vivant se compte en trois."}</p></div>`);
+  d.dataset.state=String(done());return d;
+}
+function place(host,before){
+  if(!host)return;const old=host.querySelector(":scope>.gv-badge");
+  if(old&&old.dataset.state===String(done()))return;
+  old?old.replaceWith(badgeCard()):before?host.prepend(badgeCard()):host.append(badgeCard());
+}
+
+/* ----- sceaux dissimulés dans les pages ----- */
+function refresh(force){
+  if(force)document.querySelectorAll(".gv-seal,.gv-fab,.gv-badge").forEach(x=>x.remove());
+  place(document.querySelector("#defis"),false);
+  place(document.querySelector("#profil .bt-body"),false);
+  place(document.getElementById("badges"),false);
+  if(st.step<0)return;
+  if(!document.querySelector(".gv-fab")){const b=el("button","gv-fab","📜");b.type="button";b.title="Carnet du Gardien";b.setAttribute("aria-label",b.title);b.onclick=journal;document.body.append(b);}
+  if(done())return;
+  const host=document.getElementById(D.steps[st.step].p);
+  if(host&&!host.querySelector(".gv-seal")){const b=el("button","gv-seal","❦");b.type="button";b.setAttribute("aria-label","Un sceau");b.onclick=riddle;host.append(b);}
+}
+
+/* ================= easter eggs ================= */
+const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+function burst(icons,n){
+  if(calm())return;
+  for(let i=0;i<n;i++){const s=el("span","egg-fall");s.textContent=icons[i%icons.length];s.style.cssText=`left:${Math.random()*100}vw;font-size:${16+Math.random()*22}px;animation-duration:${2.5+Math.random()*2.5}s;animation-delay:${Math.random()*1.5}s`;document.body.append(s);setTimeout(()=>s.remove(),6800);}
+}
+function fireflies(){
+  if(document.querySelector(".egg-night"))return;
+  const n=el("div","egg-night",Array.from({length:35},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:-${Math.random()*4}s"></i>`).join(""));
+  document.body.append(n);setTimeout(()=>n.remove(),9000);toast("🌙 Chut… les lucioles sont de sortie.",4000);
+}
+function hoot(){
+  try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.45,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=390;g.gain.setValueAtTime(.001,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.18,a.currentTime+t+.05);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.32);o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.35);});setTimeout(()=>a.close(),1800);}catch(e){}
+}
+function owl(){
+  const o=el("span","egg-owl","🦉");document.body.append(o);setTimeout(()=>o.remove(),4200);hoot();toast("🦉 Hou hou ! La chouette t’a repéré.",3500);
+}
+function dahu(){
+  open(`<div style="font-size:4rem">🐐</div><h3>Le Dahu</h3><p><i>Dahutus montanus imaginarius</i></p><p>Deux pattes plus courtes d’un côté, pour marcher à flanc de montagne sans pencher.</p><p><b>Statut :</b> introuvable (malgré des générations de colonies de vacances).<br><b>Méthode d’observation :</b> un sac, une lampe et beaucoup de patience.</p>`);
+}
+const EGGS={champi:()=>{burst(["🍄"],70);toast("🍄 Averse de champignons ! (On ne les mange pas.)");},luciole:fireflies,dahu:dahu,ecureuil:()=>{burst(["🌰","🐿️"],45);toast("🐿️ L’écureuil a retrouvé ses noisettes !");}};
+
+function start(){
+  const stat=document.querySelector("#home .stat");
+  if(stat){let n=0,t;stat.addEventListener("click",()=>{clearTimeout(t);t=setTimeout(()=>n=0,2000);if(++n<3)return;n=0;if(st.step<0){st.step=0;st.since=Date.now();save();refresh(true);open(`<h3>🌱 Le carnet s’éveille</h3><p>Dix sceaux sont cachés à travers BioTrek. Ta progression est sauvegardée, tu peux revenir quand tu veux.</p><p>${D.steps[0].go}</p>`);}else journal();});}
+  const logo=document.querySelector(".brand");
+  if(logo){let n=0,t;logo.addEventListener("click",()=>{clearTimeout(t);t=setTimeout(()=>n=0,2000);if(++n===5){n=0;owl();}});}
+  const search=document.getElementById("search");
+  let last="";
+  if(search)search.addEventListener("input",()=>{const v=norm(search.value);if(EGGS[v]&&v!==last){last=v;EGGS[v]();}else if(!EGGS[v])last="";});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+  const member=()=>Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k));
+  setInterval(()=>{refresh();try{if(member())sync();}catch(e){}},1000);refresh();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
 </body>
 </html>
