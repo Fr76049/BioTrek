@@ -9134,7 +9134,7 @@ function renderBook(){
 function photoBadges(){
   const list=read("bt-carnet",[]),names=new Set(list.map(o=>o.name)),of=g=>new Set(list.filter(o=>o.group.startsWith(g)).map(o=>o.name)).size,quiz=read("bt-scores",{});
   return [["premiere","🌱","Première observation","1 espèce",names.size>=1],["curieux","🔎","Curieux","5 espèces",names.size>=5],["naturaliste","🏅","Naturaliste","20 espèces",names.size>=20],["betes","🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["botaniste","🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["mycologue","🍄","Mycologue","3 champignons",of("Champignons")>=3],["sansfaute","🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(q=>q.score===q.total&&q.total>=10)]]
-    .concat([["photographe","📷","Photographe","10 photos publiées · effet Lucioles"],["bavard","🗨️","Bavard","25 commentaires chez les autres · contour Torrent vivant"],["supporter","🤝","Supporter","50 likes donnés · contour Récif"],["globe","🧭","Globe-trotteur","10 lieux différents · contour Cime des neiges"],["vedette","🌟","Vedette","100 likes reçus · contour Laurier d’or"]].map(x=>[...x,read("biotrek_serveur_v1",[]).includes(x[0])]))
+    .concat([["photographe","📷","Photographe","10 photos publiées · effet Forêt vivante"],["bavard","🗨️","Bavard","25 commentaires chez les autres · effet Feu de camp"],["supporter","🤝","Supporter","50 likes donnés · effet Grand envol"],["globe","🧭","Globe-trotteur","10 lieux différents · effet Le randonneur"],["vedette","🌟","Vedette","100 likes reçus · effet Étoiles filantes"]].map(x=>[...x,read("biotrek_serveur_v1",[]).includes(x[0])]))
     .map(([id,icon,name,goal,ok])=>({id,icon,name,goal,ok}));
 }
 window.BT_PHOTO_BADGES=photoBadges;
@@ -10170,9 +10170,10 @@ async function renderProfile(){
   const banner=profile.banner_path?` style="background-image:url('${esc(imageUrl(profile.banner_path))}')"`:"";
   const icons=EFFECTS[profile.effect]?.[1];
   const byRarity=(a,b)=>RORDER.indexOf(RARITY[a])-RORDER.indexOf(RARITY[b]);
+  if(isOwner(user.id)&&!effects.includes("fx_proprio"))effects.push("fx_proprio");
   owned.sort(byRarity);effects.sort(byRarity);
   const leaves=seasonLayer()+(icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):"");
-  profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"${banner}>${leaves}${isOwner(user.id)?OWNER_FX:""}</div>
+  profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"${banner}>${leaves}${sceneOf(profile)}</div>
   <div class="bt-portrait">${avatar(profile)}<button type="button" class="bt-pen" aria-label="Modifier mon profil" aria-expanded="false" title="Modifier mon profil">✏️</button></div>
   <h3 class="bt-name">${esc(profile.username)}</h3><p class="bt-bio">${esc(profile.bio||"Ajoute une bio avec le crayon ✏️")}</p>
   <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,p)=>n+likeCount(p),0)}</b>❤️ likes</div><div><b>${owned.length+effects.length}/${Object.keys(FRAMES).length+Object.keys(EFFECTS).length}</b>🏆 gagnés</div></div>
@@ -10217,7 +10218,7 @@ async function openMember(username){
   const banner=p?.banner_path?` style="background-image:url('${esc(imageUrl(p.banner_path))}')"`:"";
   const icons=EFFECTS[p?.effect]?.[1];
   const fx=icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):"";
-  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner"${banner}>${seasonLayer()}${fx}${isOwner(p.id)?OWNER_FX:""}</div>
+  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner"${banner}>${seasonLayer()}${fx}${sceneOf(p)}</div>
     <div class="bt-portrait">${avatar(p)}</div><h3 class="bt-name">${esc(p.username)}</h3><div class="bt-follow" style="text-align:center"></div><p class="bt-bio">${esc(p.bio||"Pas encore de bio.")}</p>
     <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,x)=>n+likeCount(x),0)}</b>❤️ likes</div></div></div>
     <div class="panel extra"><h3>Ses photos</h3><div class="photo-grid">${mine.map(x=>`<figure class="photo-card"><img src="${esc(imageUrl(x.image_path))}" alt="" loading="lazy"><figcaption>${esc(x.caption)}</figcaption></figure>`).join("")||"Aucune photo pour le moment."}</div></div>`)+'<button type="button" class="reset-map" data-back>← Retour</button>';
@@ -10230,6 +10231,21 @@ window.BT_OPEN_MEMBER=openMember;
 const OWNER_FX=`<div class="bt-mine" aria-hidden="true">${["🦋","✨","🦋","✨","🍃","✨"].map((x,i)=>`<i style="top:${12+(i*29)%60}%;animation-delay:-${i*1.7}s">${x}</i>`).join("")}</div>`;
 NAMES.suivi="Suivi par BioTrek";RARITY.suivi="exclusif";FRAMES.suivi=NAMES.suivi;
 ART.suivi=()=>circle(54,"#d4562f",6)+`<g class="k-spin">${circle(60,"#ffd9a8",3,'stroke-dasharray="14 9"')}</g>`;
+/* scènes de bannière */
+const svg=x=>`<svg class="bt-scene" viewBox="0 0 600 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${x}</svg>`;
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+const sapin=(x,h,c,i)=>`<g transform="translate(${x} 190)"><path class="sc-sway" style="animation-delay:-${i*.6}s" d="M0 ${-h}L${h*.22} ${-h*.62}H${h*.1}L${h*.3} ${-h*.32}H${h*.14}L${h*.38} 0H${-h*.38}L${-h*.14} ${-h*.32}H${-h*.3}L${-h*.1} ${-h*.62}H${-h*.22}Z" fill="${c}"/></g>`;
+const ciel=(a,b,u)=>`<defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="600" height="190" fill="url(#${u})"/>`;
+const etoiles=n=>many(n,i=>`<circle class="sc-twinkle" style="animation-delay:-${i*.37}s" cx="${(i*97)%600}" cy="${(i*53)%100}" r="${1+i%3*.5}" fill="#fff6c8"/>`);
+const SCENES={
+  fx_foret:()=>svg(ciel("#bfe6d0","#f6e7b0","scf")+many(9,i=>sapin(20+i*70,80+i%3*18,"#5d9b78",i))+many(8,i=>sapin(55+i*74,62+i%2*20,"#1f5a3f",i+3))+many(14,i=>`<ellipse class="sc-fall" style="animation-delay:-${i*.7}s" cx="${(i*83)%600}" cy="-8" rx="4" ry="2.5" fill="${i%2?"#e9a23b":"#8fbf4d"}"/>`)),
+  fx_rando:()=>svg(ciel("#8ec9ee","#ffe3b8","scr")+`<circle class="sc-glow" cx="500" cy="45" r="24" fill="#ffd15c"/><path d="M0 150L110 60L190 130L300 45L420 135L500 85L600 150V190H0Z" fill="#6f8fa6"/><path d="M280 61L300 45L322 63L306 58L298 66Z" fill="#fff"/><path d="M0 165Q150 135 300 165T600 160V190H0Z" fill="#3f7d4f"/><g class="sc-walk"><g transform="translate(0 132)" stroke="#2b1d12" stroke-width="4" stroke-linecap="round" fill="none"><circle cx="2" cy="0" r="6" fill="#2b1d12"/><rect x="-11" y="7" width="9" height="15" rx="3" fill="#d4562f" stroke="none"/><path d="M0 8V24"/><path class="sc-leg" d="M0 24L-7 39"/><path class="sc-leg b" d="M0 24L7 39"/><path d="M0 12L10 19M10 17L15 39" stroke-width="2.5"/></g></g>`),
+  fx_feu:()=>svg(ciel("#101a3d","#3b2a4f","scc")+etoiles(30)+many(4,i=>sapin(30+i*45,95-i*12,"#0b1f1a",i))+many(4,i=>sapin(440+i*48,60+i*12,"#0b1f1a",i))+`<path d="M0 172H600V190H0Z" fill="#14261d"/><path d="M225 176L265 122L305 176Z" fill="#d98a3d"/><path d="M265 122L252 176H278Z" fill="#5a3216"/><circle class="sc-glow" cx="345" cy="165" r="30" fill="#ff8c2e" opacity=".3"/><path class="sc-flame" d="M345 140Q364 162 354 174H336Q328 160 345 140Z" fill="#ff7a1f"/><path class="sc-flame" d="M346 154Q355 166 350 174H341Q337 166 346 154Z" fill="#ffd23f"/><path d="M328 172L362 180M362 172L328 180" stroke="#6b3f1f" stroke-width="5" stroke-linecap="round"/>`+many(8,i=>`<circle class="sc-spark" style="animation-delay:-${i*.4}s" cx="${336+i*3}" cy="145" r="1.8" fill="#ffd23f"/>`)),
+  fx_envol:()=>svg(ciel("#5b3a78","#ffab6b","sce")+`<circle cx="300" cy="150" r="55" fill="#ffd27a"/><path d="M0 150Q140 120 300 155T600 140V190H0Z" fill="#4b2e55"/><path d="M0 172Q200 150 400 175T600 168V190H0Z" fill="#2a1a35"/>`+many(7,i=>`<g class="sc-fly" style="animation-delay:-${i*1.3}s"><path class="sc-wing" transform="translate(0 ${30+(i*29)%70})" d="M-12 0Q-6-9 0 0Q6-9 12 0" fill="none" stroke="#1d1028" stroke-width="3" stroke-linecap="round"/></g>`)),
+  fx_nuit:()=>svg(ciel("#050b24","#1d3b63","scn")+etoiles(45)+`<circle class="sc-glow" cx="490" cy="48" r="23" fill="#f7f1d0"/><circle cx="501" cy="41" r="20" fill="#0d1a3c"/>`+many(3,i=>`<path class="sc-shoot" style="animation-delay:-${i*2.1}s" d="M${180+i*170} ${10+i*14}l45-18" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`)+many(12,i=>sapin(10+i*55,45+(i*31)%40,"#06121a",i)))
+};
+[["fx_foret","Forêt vivante","epique"],["fx_rando","Le randonneur","legendaire"],["fx_feu","Feu de camp","epique"],["fx_envol","Grand envol","epique"],["fx_nuit","Étoiles filantes","legendaire"],["fx_proprio","Aurore du fondateur","unique"]].forEach(([id,nom,r])=>{EFFECTS[id]=[nom,""];RARITY[id]=r;});
+const sceneOf=p=>p?.effect==="fx_proprio"?(isOwner(p.id)?OWNER_FX:""):SCENES[p?.effect]?.()||"";
 let syncing=false;
 async function syncRewards(){
   if(syncing||!user||!db||document.hidden)return;syncing=true;
@@ -11145,6 +11161,19 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #carte .maphint,#carte #countryName,#carte #hikeButton:disabled{color:#10291c!important;background:#fff!important;opacity:1!important;text-shadow:none!important;font-weight:600;border:1px solid #2f6b4a!important}
 #carte .maphint,#carte #countryName{padding:8px 12px;border-radius:10px}#carte .maphint:empty{display:none}#carte .map-controls{margin-top:12px;gap:10px}
 html.bt-dark #carte .maphint,html.bt-dark #carte #countryName,html.bt-dark #carte #hikeButton:disabled{color:#f6f1dc!important;background:#17211d!important;border-color:#e9d9a8!important}
+.bt-scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body.bt-nofx .bt-scene,body.bt-nofx .bt-mine{display:none}
+.sc-sway{animation:sc-sway 4s ease-in-out infinite alternate;transform-origin:0 0}@keyframes sc-sway{from{transform:skewX(-2deg)}to{transform:skewX(2deg)}}
+.sc-fall{animation:sc-fall 7s linear infinite}@keyframes sc-fall{to{transform:translate(40px,210px)}}
+.sc-walk{animation:sc-walk 14s linear infinite}@keyframes sc-walk{from{transform:translateX(-20px)}to{transform:translateX(620px)}}
+.sc-leg{transform-origin:0 24px;animation:sc-leg .5s ease-in-out infinite alternate}.sc-leg.b{animation-direction:alternate-reverse}@keyframes sc-leg{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.sc-twinkle,.sc-glow{animation:sc-blink 3s ease-in-out infinite}@keyframes sc-blink{50%{opacity:.35}}
+.sc-flame{transform-box:fill-box;transform-origin:bottom;animation:sc-flame .45s ease-in-out infinite alternate}@keyframes sc-flame{to{transform:scale(.85,1.18)}}
+.sc-spark{animation:sc-spark 3s ease-out infinite}@keyframes sc-spark{to{transform:translate(18px,-90px);opacity:0}}
+.sc-fly{animation:sc-fly 11s linear infinite}@keyframes sc-fly{from{transform:translate(-30px,20px)}to{transform:translate(640px,-20px)}}
+.sc-wing{animation:sc-blink 1s infinite}
+.sc-shoot{opacity:0;animation:sc-shoot 6s linear infinite}@keyframes sc-shoot{0%{opacity:0}5%{opacity:1}20%{opacity:0;transform:translate(-140px,56px)}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.bt-scene *{animation:none!important}}
 </style>
 <script>
 (function(){
