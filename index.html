@@ -78,6 +78,8 @@ body.bt-motion-reduce .bt-banner::after{display:none}
 .bt-set-lang{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bt-set-lang label{font-size:.8rem;color:var(--muted)}
 .bt-set-lang .field{width:100%}
+.bt-member{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--forest);text-decoration:underline;cursor:pointer}
+.bt-who .bt-ring,.bt-who .bt-avatar,.bt-who b{cursor:pointer}
 /* contour des personnes suivies */
 .fr-suivi{--a:#d4562f;--b:#ffd9a8}
 .fr-suivi .k-ring{animation:k-spin 11s linear infinite;transform-origin:center}
@@ -9100,7 +9102,7 @@ function renderBook(){
     const card=make(`<div class="xcard"><h4>${esc(o.name)}</h4>${esc(new Date(o.date+"T12:00").toLocaleDateString("fr-FR"))}${o.place?" · "+esc(o.place):""}<br><button type="button" class="reset-map">Retirer</button></div>`);
     card.querySelector("button").onclick=()=>{if(!confirm("Retirer cette observation ?"))return;write("bt-carnet",read("bt-carnet",[]).filter(x=>x.id!==o.id));renderBook();};
     return card;}));
-  const all=[["🌱","Première observation","1 espèce",names.length>=1],["🔎","Curieux","5 espèces",names.length>=5],["🏅","Naturaliste","20 espèces",names.length>=20],["🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["🍄","Mycologue","3 champignons",of("Champignons")>=3],["🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(v=>v.score===v.total&&v.total>=10)]];
+  const all=[["🌱","Première observation","1 espèce",names.length>=1],["🔎","Curieux","5 espèces",names.length>=5],["🏅","Naturaliste","20 espèces",names.length>=20],["🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["🍄","Mycologue","3 champignons",of("Champignons")>=3],["🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(v=>v.score===v.total&&v.total>=10)],["🛡️","Gardien du vivant","Les dix sceaux cachés (badge et contour exclusif)",(read("biotrek_gardien_v1",{}).step??-1)>=10]];
   el("badgeList").replaceChildren(...all.map(([icon,title,goal,ok])=>make(`<div class="xcard${ok?"":" badge-off"}"><h4>${icon} ${title}</h4>${goal} · ${ok?"obtenu":"à débloquer"}</div>`)));
 }
 
@@ -9900,6 +9902,7 @@ const accountBox=page("compte","Mon compte","Crée un compte ou connecte-toi.");
 const profileBox=page("profil","Mon profil","Ta bannière, ta photo et ta bio.");
 const modBox=page("moderation","Modération","Contenus signalés à vérifier.");
 const questBox=page("defis","Défis","Relève des défis chaque semaine et chaque mois pour gagner des contours de profil.");
+const memberBox=page("membre","Profil d’un membre","Sa bannière, sa bio et ses photos.");
 const contactBox=page("contact","Me contacter","Une question, une idée, un problème ? Écris-moi.");
 
 /* ---------- menu : 3 onglets visibles, le reste regroupé ---------- */
@@ -9968,6 +9971,11 @@ function connect(){
     s.onload=start;s.onerror=()=>{loading=null;s.remove();done(false);};document.head.append(s);
   }));
 }
+function rememberMe(name){
+  window.BT_ME=name||"";
+  if(!name)return;
+  try{const list=JSON.parse(localStorage.getItem("biotrek_following_v1")||"[]");if(list.includes(name))localStorage.setItem("biotrek_following_v1",JSON.stringify(list.filter(n=>n!==name)));}catch(e){}
+}
 async function setUser(next,event){
   const changed=next?.id!==user?.id;user=next;
   if(!changed&&event!=="PASSWORD_RECOVERY")return;
@@ -9979,6 +9987,7 @@ async function setUser(next,event){
     isMod=Boolean((await db.from("moderators").select("user_id").eq("user_id",user.id).maybeSingle()).data);
     banned=Boolean((await db.from("banned").select("email").eq("user_id",user.id).maybeSingle()).data);
   }
+  rememberMe(profile?.username);
   accountTab.textContent=user?`👤 ${profile?.username||"Mon compte"}`:"👤 Se connecter / créer un compte";
   profileTab.hidden=!user;modTab.hidden=!isMod;
   countReports();
@@ -10147,10 +10156,35 @@ async function renderProfile(){
       const {data,error}=await db.from("profiles").update(change).eq("id",user.id).select().single();
       if(error)throw error;
       if(old.length)await db.storage.from("media").remove(old);
-      profile=data;accountTab.textContent=`👤 ${profile.username}`;renderProfile();
+      profile=data;rememberMe(profile.username);accountTab.textContent=`👤 ${profile.username}`;renderProfile();
     }catch(error){button.disabled=false;status.textContent=error.code==="23505"?"Ce pseudo est déjà pris.":"Échec : "+error.message;}
   };
 }
+
+/* ----- profil d'un autre membre ----- */
+let memberAsked=0;
+async function openMember(username){
+  const from=document.querySelector("main .page:not(.hidden)")?.id;
+  const back=from==="moderation"?"moderation":"communaute";
+  if(!await connect())return;
+  if(user&&profile?.username===username){showPage("profil");return;}
+  const asked=++memberAsked;
+  showPage("membre");
+  memberBox.innerHTML='<div class="panel"><p>Chargement du profil…</p></div>';
+  const {data:p,error}=await db.from("profiles").select("*").eq("username",username).maybeSingle();
+  const mine=p?(await db.from("posts").select("id,image_path,caption,likes(count)").eq("author",p.id).eq("status","visible").order("created_at",{ascending:false}).limit(60)).data||[]:[];
+  if(asked!==memberAsked)return;
+  const banner=p?.banner_path?` style="background-image:url('${esc(imageUrl(p.banner_path))}')"`:"";
+  const icons=EFFECTS[p?.effect]?.[1];
+  const fx=icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):"";
+  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner"${banner}>${seasonLayer()}${fx}</div>
+    <div class="bt-portrait">${avatar(p)}</div><h3 class="bt-name">${esc(p.username)}</h3><div class="bt-follow" style="text-align:center"></div><p class="bt-bio">${esc(p.bio||"Pas encore de bio.")}</p>
+    <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,x)=>n+likeCount(x),0)}</b>❤️ likes</div></div></div>
+    <div class="panel extra"><h3>Ses photos</h3><div class="photo-grid">${mine.map(x=>`<figure class="photo-card"><img src="${esc(imageUrl(x.image_path))}" alt="" loading="lazy"><figcaption>${esc(x.caption)}</figcaption></figure>`).join("")||"Aucune photo pour le moment."}</div></div>`)+'<button type="button" class="reset-map" data-back>← Retour</button>';
+  memberBox.querySelector("[data-back]").onclick=()=>showPage(back);
+  if(p&&window.BT_FOLLOW)memberBox.querySelector(".bt-follow").append(window.BT_FOLLOW.button(p.username));
+}
+window.BT_OPEN_MEMBER=openMember;
 
 /* ----- défis ----- */
 const QUESTS={posts:n=>`Publie ${n} photo${n>1?"s":""} de sortie`,comments:n=>`Commente ${n} photos d’autres membres`,likes:n=>`Aime ${n} photos d’autres membres`,
@@ -10267,7 +10301,7 @@ function renderSwipe(target){
     setTimeout(()=>{swipeIndex++;if(box.isConnected)renderSwipe(target);},200);
   };
   pass.onclick=()=>next(false);like.onclick=()=>next(true);box.querySelector("p button").onclick=()=>report("post_id",post.id);
-  fig.onpointerdown=e=>{start=e.clientX;dx=0;fig.setPointerCapture(e.pointerId);};
+  fig.onpointerdown=e=>{if(e.target.closest(".bt-who"))return;start=e.clientX;dx=0;fig.setPointerCapture(e.pointerId);};
   fig.onpointermove=e=>{if(start===null)return;dx=e.clientX-start;fig.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;};
   fig.onpointerup=()=>{if(start===null)return;start=null;Math.abs(dx)>90?next(dx>0):fig.style.transform="";};
   fig.onpointercancel=()=>{start=null;fig.style.transform="";};
@@ -10335,9 +10369,9 @@ async function renderModeration(){
   }));
   if(!all.data.length)photos.textContent="Aucune photo.";
   const bannedIds=new Set(bans.data.map(b=>b.user_id));
-  const line=(text,label,action)=>{const l=make(`<p>${esc(text)} <button type="button" class="bt-link">${label}</button></p>`);l.querySelector("button").onclick=action;return l;};
-  members.append(...people.data.filter(m=>m.id!==user.id&&!bannedIds.has(m.id)).map(m=>line(m.username,"⛔ Bannir",()=>ban(m.id,m.username))),
-    ...bans.data.map(b=>line(`${b.username} (banni${b.reason?" : "+b.reason:""})`,"Débannir",async()=>{if(!fail((await db.rpc("unban_user",{mail:b.email})).error))renderModeration();})));
+  const line=(text,label,action,name)=>{const l=make(`<p>${name?`<button type="button" class="bt-member" title="Voir le profil">👤 ${esc(text)}</button>`:esc(text)} <button type="button" class="bt-link">${label}</button></p>`);l.querySelector(".bt-link").onclick=action;const open=l.querySelector(".bt-member");if(open)open.onclick=()=>openMember(name);return l;};
+  members.append(...people.data.filter(m=>m.id!==user.id&&!bannedIds.has(m.id)).map(m=>line(m.username,"⛔ Bannir",()=>ban(m.id,m.username),m.username)),
+    ...bans.data.map(b=>line(`${b.username} (banni${b.reason?" : "+b.reason:""})`,"Débannir",async()=>{if(!fail((await db.rpc("unban_user",{mail:b.email})).error))renderModeration();},b.username)));
   if(!members.children.length)members.textContent="Aucun autre membre pour le moment.";
 }
 
@@ -10683,6 +10717,7 @@ function injectFollowFrame(){
 }
 
 /* ---------- bouton follow sur les profils ---------- */
+const isMe=n=>Boolean(window.BT_ME)&&n===window.BT_ME;
 function followButton(username){
   const b=document.createElement("button");b.type="button";b.className="bt-followbtn";
   let confirmed=false;
@@ -10700,12 +10735,13 @@ function refreshFeedMarks(){
     const b=w.querySelector("b");if(!b)return;
     const name=b.textContent.trim();if(!name)return;
     const av=w.querySelector(".bt-avatar");if(!av)return;
-    const on=myFollow().has(name);
+    const on=!isMe(name)&&myFollow().has(name);
     av.classList.toggle("fr-suivi",on);
     // rendre la photo et le nom cliquables vers le profil
     av.style.cursor="pointer";b.style.cursor="pointer";
     if(!b.dataset.member){b.dataset.member=name;b.title="Voir le profil de "+name;}
-    if(!w.querySelector(".bt-followbtn"))w.append(followButton(name));
+    if(isMe(name))w.querySelector(".bt-followbtn")?.remove();
+    else if(!w.querySelector(".bt-followbtn"))w.append(followButton(name));
   });
 }
 
@@ -10725,59 +10761,20 @@ function followConfirm(username){
 /* ---------- observer le DOM pour appliquer follow + contour ---------- */
 function watch(){
   const run=()=>{refreshFeedMarks();
-    // profil affiché : bouton follow sous le nom
-    const prof=document.querySelector("#profil .bt-profile");
-    if(prof){const name=prof.querySelector(".bt-name")?.textContent?.trim();
-      if(name&&!prof.querySelector(".bt-followbtn")){
-        const holder=document.createElement("div");holder.style.textAlign="center";holder.append(followButton(name));
-        prof.querySelector(".bt-name")?.after(holder);
-      }
-      const av=prof.querySelector(".bt-avatar");if(av&&name)av.classList.toggle("fr-suivi",myFollow().has(name));
-    }
   };
   new MutationObserver(()=>{clearTimeout(window.__btFw);window.__btFw=setTimeout(run,120);}).observe(document.body,{childList:true,subtree:true});
   run();
 }
 
 /* ---------- ouvrir le profil d'un membre depuis sa photo ---------- */
-function openMemberProfile(username){
-  if(!username)return;
-  if(typeof showPage==="function")showPage("profil");
-  setTimeout(()=>{
-    const box=document.querySelector("#profil .bt-body")||document.getElementById("profil");
-    if(!box)return;
-    box.innerHTML=`<div class="panel bt-box"><h3>${esc(username)}</h3><p>Chargement du profil…</p><p><button type="button" class="reset-map" id="btBackProfile">← Retour</button></p></div>`;
-    const back=box.querySelector("#btBackProfile");if(back)back.onclick=()=>{if(typeof showPage==="function")showPage("communaute");};
-    const db=window.supabase&&window.BIOTREK_CONFIG?window.supabase.createClient(window.BIOTREK_CONFIG.SUPABASE_URL,window.BIOTREK_CONFIG.SUPABASE_ANON_KEY):null;
-    if(!db){box.innerHTML=`<div class="panel bt-box"><h3>${esc(username)}</h3><p>Profil indisponible hors connexion.</p></div>`;return;}
-    db.from("profiles").select("*").eq("username",username).maybeSingle().then(({data,error})=>{
-      if(error||!data){box.innerHTML=`<div class="panel bt-box"><h3>${esc(username)}</h3><p>Profil introuvable.</p></div>`;return;}
-      const follow=document.createElement("div");follow.style.textAlign="center";follow.append(followButton(data.username));
-      const url=data.avatar_path?db.storage.from("media").getPublicUrl(data.avatar_path).data.publicUrl:"";
-      const avHtml=url?`<img class="bt-avatar${myFollow().has(data.username)?" fr-suivi":""}" src="${esc(url)}" alt="">`:`<span class="bt-avatar${myFollow().has(data.username)?" fr-suivi":""}" aria-hidden="true">${esc((data.username||"?")[0].toUpperCase())}</span>`;
-      box.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"></div>
-        <div class="bt-portrait">${avHtml}</div>
-        <h3 class="bt-name">${esc(data.username)}</h3>
-        <p class="bt-bio">${esc(data.bio||"Pas encore de bio.")}</p>
-        <div class="row" style="justify-content:center"><button type="button" class="reset-map" id="btBackProfile2">← Retour à la communauté</button></div></div>`;
-      const bk=box.querySelector("#btBackProfile2");if(bk)bk.onclick=()=>{if(typeof showPage==="function")showPage("communaute");};
-      box.querySelector(".bt-name").after(follow);
-      refreshFeedMarks();
-    });
-  },60);
-}
+const openMemberProfile=username=>{if(username&&window.BT_OPEN_MEMBER)window.BT_OPEN_MEMBER(username);};
 function wireProfileClicks(){
-  const go=e=>{
-    const tgt=e.target.closest&&e.target.closest(".bt-avatar,.bt-who b");
-    if(!tgt)return;
-    const who=tgt.closest(".bt-who");if(!who)return;
-    if(tgt.classList.contains("bt-followbtn"))return;
-    const name=who.querySelector("b");
+  document.addEventListener("click",e=>{
+    const tgt=e.target.closest&&e.target.closest(".bt-ring,.bt-avatar,.bt-who b");
+    const who=tgt&&tgt.closest(".bt-who");if(!who)return;
     e.preventDefault();e.stopPropagation();
-    openMemberProfile(name?name.textContent.trim():"");
-  };
-  document.addEventListener("click",go,true);
-  document.addEventListener("pointerup",e=>{if(e.pointerType==="touch")go(e);},true);
+    openMemberProfile(who.querySelector("b")?.textContent.trim());
+  },true);
 }
 
 function start(){injectFollowFrame();buildContact();watch();wireProfileClicks();
@@ -10787,7 +10784,7 @@ function start(){injectFollowFrame();buildContact();watch();wireProfileClicks();
   new MutationObserver(()=>{if(sec.querySelector("#btContactForm"))return;buildContact();}).observe(sec,{childList:true,subtree:true});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
-window.BT_FOLLOW={openProfile:openMemberProfile,list:()=>[...myFollow()],toggle:n=>{const s=myFollow();s.has(n)?s.delete(n):s.add(n);saveFollow(s);refreshFeedMarks();}};
+window.BT_FOLLOW={button:followButton,openProfile:openMemberProfile,list:()=>[...myFollow()],toggle:n=>{if(isMe(n))return;const s=myFollow();s.has(n)?s.delete(n):s.add(n);saveFollow(s);refreshFeedMarks();}};
 })();
 
 </script>
@@ -10889,7 +10886,6 @@ function refresh(force){
   if(force)document.querySelectorAll(".gv-seal,.gv-fab,.gv-badge").forEach(x=>x.remove());
   place(document.querySelector("#defis"),false);
   place(document.querySelector("#profil .bt-body"),false);
-  place(document.getElementById("badges"),false);
   if(st.step<0)return;
   if(!document.querySelector(".gv-fab")){const b=el("button","gv-fab","📜");b.type="button";b.title="Carnet du Gardien";b.setAttribute("aria-label",b.title);b.onclick=journal;document.body.append(b);}
   if(done())return;
