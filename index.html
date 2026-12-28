@@ -9724,6 +9724,42 @@ header nav{overflow:visible}
 .bt-swipe .photo-card{touch-action:pan-y;user-select:none;cursor:grab;transition:transform .2s}
 .bt-swipe img{aspect-ratio:3/4;-webkit-user-drag:none}
 .bt-swipe .row{justify-content:center;margin-top:12px}
+.bt-profile{overflow:hidden;animation:bt-in .45s ease both}
+@keyframes bt-in{from{opacity:0;transform:translateY(12px)}}
+.bt-profile .bt-banner{position:relative;overflow:hidden;height:190px}
+.bt-profile .bt-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff5 50%,transparent 65%);transform:translateX(-100%);animation:bt-shine 6s ease-in-out infinite}
+@keyframes bt-shine{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.bt-leaf{position:absolute;top:-24px;font-size:1.1rem;animation:bt-fall 9s linear infinite;pointer-events:none}
+@keyframes bt-fall{to{transform:translate(30px,230px) rotate(320deg)}}
+.bt-portrait{position:relative;width:104px;margin:-58px auto 8px;z-index:2}
+.bt-portrait .bt-avatar{width:104px;height:104px;font-size:2.4rem;box-shadow:0 6px 18px #0004;transition:transform .25s}
+.bt-portrait:hover>.bt-avatar{transform:scale(1.05)}
+.bt-pen{position:absolute;right:-4px;bottom:-4px;width:38px;height:38px;border-radius:50%;border:3px solid #fff;background:linear-gradient(135deg,#e6ae55,#c4852d);cursor:pointer;font-size:1rem;line-height:1;box-shadow:0 3px 8px #0005;transition:transform .2s}
+.bt-pen:hover{transform:rotate(-15deg) scale(1.12)}
+.bt-name{text-align:center;margin:0}
+.bt-bio{text-align:center;max-width:460px;margin:6px auto;overflow-wrap:anywhere}
+.bt-stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.bt-stats div{min-width:96px;padding:8px 14px;border-radius:14px;background:#fff;text-align:center;box-shadow:0 2px 8px #0001;transition:transform .2s}
+.bt-stats div:hover{transform:translateY(-3px)}
+.bt-stats b{display:block;font-size:1.4rem}
+.bt-edit{margin:14px auto 0}
+.bt-edit[hidden]{display:none}
+.bt-avatar[class*="fr-"]{border:0!important;box-shadow:0 0 0 3px var(--a),0 0 0 6px var(--b),0 0 14px 4px var(--a)!important;margin:6px}
+.bt-portrait .bt-avatar[class*="fr-"]{margin:0}
+.fr-feuille{--a:#4c9a4c;--b:#b8dc7a}
+.fr-riviere{--a:#2f86c8;--b:#8fe0e6}
+.fr-soleil{--a:#f2a52b;--b:#ffe37a}
+.fr-sommet{--a:#6d7f99;--b:#eef6ff}
+.fr-aurore{--a:#8a4fd0;--b:#4fe0b0}
+.fr-etoiles{--a:#26306b;--b:#ffd75e}
+.fr-aurore,.fr-etoiles,.fr-sommet{animation:bt-glow 2.6s ease-in-out infinite alternate}
+@keyframes bt-glow{to{filter:brightness(1.25) saturate(1.3)}}
+.bt-quests{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;color:var(--ink)}
+.bt-quest{background:#fff;border-radius:16px;padding:16px;text-align:center;transition:transform .2s}
+.bt-quest:hover{transform:translateY(-4px)}
+.bt-quest progress{width:100%;accent-color:#4c9a4c}
+.bt-quest .bt-avatar{width:60px;height:60px;margin:10px auto}
+@media(prefers-reduced-motion:reduce){.bt-profile,.bt-profile *,.bt-avatar{animation:none!important;transition:none!important}.bt-leaf{display:none}}
 </style>
 <script>
 // ▼▼▼ À REMPLIR (voir le guide d'installation) ▼▼▼
@@ -9734,6 +9770,8 @@ const BIOTREK_CONFIG = {
 };
 // ▲▲▲
 (function(){
+const hash=new URLSearchParams(location.hash.slice(1));
+let justConfirmed=hash.get("type")==="signup",linkError=Boolean(hash.get("error_code"));
 const el=id=>document.getElementById(id),esc=escapeHtml,cfg=window.BIOTREK_TEST_CONFIG||BIOTREK_CONFIG;
 const make=html=>{const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstElementChild;};
 const page=(id,title,sub)=>{const s=make(`<section id="${id}" class="page hidden"><div class="sectionhead"><div><h2>${title}</h2><p>${sub}</p></div></div><div class="bt-body"></div></section>`);document.querySelector("main").append(s);return s.querySelector(".bt-body");};
@@ -9743,6 +9781,7 @@ const feedBox=page("communaute","Photos de la communauté","Les sorties partagé
 const accountBox=page("compte","Mon compte","Crée un compte ou connecte-toi.");
 const profileBox=page("profil","Mon profil","Ta bannière, ta photo et ta bio.");
 const modBox=page("moderation","Modération","Contenus signalés à vérifier.");
+const questBox=page("defis","Défis","Relève des défis chaque semaine et chaque mois pour gagner des contours de profil.");
 const contactBox=page("contact","Me contacter","Une question, une idée, un problème ? Écris-moi.");
 
 /* ---------- menu : 3 onglets visibles, le reste regroupé ---------- */
@@ -9752,7 +9791,7 @@ const panel=make(`<div class="menu-panel" id="menuPanel" hidden></div>`);
 const tab=(id,text)=>{const b=make(`<button type="button" data-page="${id}">${text}</button>`);b.onclick=()=>showPage(id);return b;};
 [...nav.querySelectorAll("button[data-page]")].filter(b=>!MAIN.includes(b.dataset.page)).forEach(b=>panel.append(b));
 const accountTab=tab("compte","👤 Se connecter / créer un compte"),profileTab=tab("profil","🙂 Mon profil"),modTab=tab("moderation",'🛡️ Modération<span class="bt-count" hidden></span>');
-panel.prepend(accountTab,profileTab,tab("communaute","📸 Communauté"));
+panel.prepend(accountTab,profileTab,tab("communaute","📸 Communauté"),tab("defis","🏆 Défis"));
 panel.append(modTab,tab("contact","✉️ Me contacter"));
 const ICONS={rando:"🥾",sac:"🎒",materiel:"🧰",camping:"⛺",photos:"🖼️",quiz:"❓",impact:"🌍"};
 panel.querySelectorAll("button[data-page]").forEach(b=>{const i=ICONS[b.dataset.page];if(i)b.textContent=i+" "+b.textContent.trim();});
@@ -9815,6 +9854,8 @@ async function setUser(next,event){
   const changed=next?.id!==user?.id;user=next;
   if(!changed&&event!=="PASSWORD_RECOVERY")return;
   profile=null;isMod=false;liked=new Set();
+  // après le lien de confirmation, on demande de se connecter soi-même
+  if(user&&justConfirmed){await db.auth.signOut({scope:"local"});return;}
   if(user){
     profile=(await db.from("profiles").select("*").eq("id",user.id).maybeSingle()).data;
     isMod=Boolean((await db.from("moderators").select("user_id").eq("user_id",user.id).maybeSingle()).data);
@@ -9824,10 +9865,11 @@ async function setUser(next,event){
   countReports();
   if(recovery){showPage("compte");return;}
   const current=document.querySelector("main .page:not(.hidden)")?.id;
-  if(["communaute","compte","profil","moderation"].includes(current))render(current);
+  if(["communaute","compte","profil","moderation","defis"].includes(current))render(current);
 }
 const imageUrl=path=>path?db.storage.from("media").getPublicUrl(path).data.publicUrl:"";
-const avatar=p=>p?.avatar_path?`<img class="bt-avatar" src="${esc(imageUrl(p.avatar_path))}" alt="">`:`<span class="bt-avatar" aria-hidden="true">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
+const frameClass=p=>p?.frame?` fr-${esc(p.frame)}`:"";
+const avatar=p=>p?.avatar_path?`<img class="bt-avatar${frameClass(p)}" src="${esc(imageUrl(p.avatar_path))}" alt="">`:`<span class="bt-avatar${frameClass(p)}" aria-hidden="true">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
 const needLogin=()=>{alert("Connecte-toi ou crée un compte pour faire cela.");showPage("compte");};
 const fail=error=>{if(error){console.warn(error);alert("Action impossible : "+(error.message||"erreur inconnue"));}return Boolean(error);};
 async function shrink(file,max){
@@ -9843,12 +9885,13 @@ async function upload(file,max){
 }
 
 async function render(id){
-  const box={communaute:feedBox,compte:accountBox,profil:profileBox,moderation:modBox}[id];
+  const box={communaute:feedBox,compte:accountBox,profil:profileBox,moderation:modBox,defis:questBox}[id];
   if(!await connect()){box.innerHTML=offline();return;}
   if(id==="communaute")return renderFeed();
   if(id==="compte")return renderAccount();
   if(id==="profil")return user&&profile?renderProfile():showPage("compte");
   if(id==="moderation")return renderModeration();
+  if(id==="defis")return renderQuests();
 }
 
 /* ----- compte ----- */
@@ -9883,6 +9926,7 @@ function renderAccount(){
   <button class="btn">${signup?"Créer mon compte":"Me connecter"}</button>
   ${signup?"":'<button type="button" class="bt-link" data-m="forgot">Mot de passe oublié ?</button>'}
   <p class="gbif-status" role="status"></p></form></div>`;
+  if(justConfirmed||linkError)accountBox.querySelector("form").prepend(make(`<div class="safety" role="status">${justConfirmed?"✅ <b>Adresse confirmée !</b> Retourne sur le site ou l’appli BioTrek et connecte-toi avec l’e-mail et le mot de passe que tu as choisis.":"⚠️ Ce lien n’est plus valable. Essaie de te connecter avec tes identifiants : ton compte est peut-être déjà confirmé."}</div>`));
   const form=accountBox.querySelector("form"),status=form.querySelector('[role="status"]'),back=location.origin+location.pathname;
   accountBox.querySelector('[data-m="in"]').onclick=()=>{signup=false;renderAccount();};
   accountBox.querySelector('[data-m="up"]').onclick=()=>{signup=true;renderAccount();};
@@ -9897,26 +9941,35 @@ function renderAccount(){
     const email=form.email.value,password=form.password.value;
     const {data,error}=signup?await db.auth.signUp({email,password,options:{data:{username:form.username.value},emailRedirectTo:back}}):await db.auth.signInWithPassword({email,password});
     if(error)status.textContent="Échec : "+error.message;
-    else if(signup&&!data.session)status.textContent="Vérifie ta boîte mail pour confirmer ton compte.";
+    else if(signup&&!data.session)status.textContent="📧 Vérifie ta boîte mail et clique sur le lien. Reviens ensuite sur le site ou l’appli et connecte-toi avec les identifiants choisis.";
   };
 }
 
 /* ----- profil ----- */
+const FRAMES={feuille:"Feuillage",riviere:"Rivière",soleil:"Soleil",sommet:"Sommet enneigé",aurore:"Aurore",etoiles:"Nuit étoilée"};
 async function renderProfile(){
-  const mine=(await db.from("posts").select("id,image_path,caption,status").eq("author",user.id).order("created_at",{ascending:false})).data||[];
+  const mine=(await db.from("posts").select("id,image_path,caption,status,likes(count)").eq("author",user.id).order("created_at",{ascending:false})).data||[];
+  const owned=((await db.from("unlocked_frames").select("frame")).data||[]).map(f=>f.frame).filter(f=>FRAMES[f]);
   const banner=profile.banner_path?` style="background-image:url('${esc(imageUrl(profile.banner_path))}')"`:"";
-  profileBox.innerHTML=`<div class="panel"><div class="bt-banner"${banner}></div><div class="bt-head">${avatar(profile)}<h3>${esc(profile.username)}</h3></div><p>${esc(profile.bio)}</p>
-  <form class="bt-box"><label>Pseudo<input class="field" name="username" value="${esc(profile.username)}" pattern="[A-Za-z0-9_.\\-]{3,24}" required></label>
+  const leaves=["🍃","🍂","🍃","🌿"].map((l,i)=>`<span class="bt-leaf" aria-hidden="true" style="left:${12+i*24}%;animation-delay:${i*2.1}s">${l}</span>`).join("");
+  profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"${banner}>${leaves}</div>
+  <div class="bt-portrait">${avatar(profile)}<button type="button" class="bt-pen" aria-label="Modifier mon profil" aria-expanded="false" title="Modifier mon profil">✏️</button></div>
+  <h3 class="bt-name">${esc(profile.username)}</h3><p class="bt-bio">${esc(profile.bio||"Ajoute une bio avec le crayon ✏️")}</p>
+  <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,p)=>n+likeCount(p),0)}</b>❤️ likes</div><div><b>${owned.length}/6</b>🏆 contours</div></div>
+  <form class="bt-box bt-edit" hidden><label>Pseudo<input class="field" name="username" value="${esc(profile.username)}" pattern="[A-Za-z0-9_.\\-]{3,24}" required></label>
   <label>Bio (300 caractères)<textarea class="field" name="bio" maxlength="300">${esc(profile.bio)}</textarea></label>
   <label>Photo de profil<input class="field" type="file" name="avatar" accept="image/*"></label>
   <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
+  <label>Contour<select class="field" name="frame"><option value="">Aucun</option>${owned.map(f=>`<option value="${f}"${profile.frame===f?" selected":""}>${FRAMES[f]}</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
   <div class="panel extra"><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
+  const pen=profileBox.querySelector(".bt-pen");
+  pen.onclick=()=>{const f=profileBox.querySelector("form");f.hidden=!f.hidden;pen.setAttribute("aria-expanded",String(!f.hidden));if(!f.hidden)f.scrollIntoView({behavior:"smooth",block:"nearest"});};
   const form=profileBox.querySelector("form"),status=form.querySelector('[role="status"]');
   form.onsubmit=async e=>{
     e.preventDefault();const button=form.querySelector("button");button.disabled=true;status.textContent="Enregistrement…";
     try{
-      const change={username:form.username.value,bio:form.bio.value.trim()},old=[];
+      const change={username:form.username.value,bio:form.bio.value.trim(),frame:form.frame.value||null},old=[];
       for(const [name,key,max] of [["avatar","avatar_path",400],["banner","banner_path",1600]])
         if(form[name].files[0]){change[key]=await upload(form[name].files[0],max);if(profile[key])old.push(profile[key]);}
       const {data,error}=await db.from("profiles").update(change).eq("id",user.id).select().single();
@@ -9925,6 +9978,20 @@ async function renderProfile(){
       profile=data;accountTab.textContent=`👤 ${profile.username}`;renderProfile();
     }catch(error){button.disabled=false;status.textContent=error.code==="23505"?"Ce pseudo est déjà pris.":"Échec : "+error.message;}
   };
+}
+
+/* ----- défis ----- */
+const QUESTS={feuille:["Semaine","Publie 1 photo de sortie"],riviere:["Semaine","Commente 3 photos d’autres membres"],soleil:["Semaine","Aime 5 photos d’autres membres"],
+  sommet:["Mois","Publie 4 photos de sortie"],aurore:["Mois","Reçois 10 likes"],etoiles:["Mois","Commente 10 photos d’autres membres"]};
+async function renderQuests(){
+  if(!user){questBox.innerHTML='<div class="panel"><p>Connecte-toi pour relever les défis.</p><button type="button" class="btn small">Se connecter</button></div>';questBox.querySelector("button").onclick=()=>showPage("compte");return;}
+  const {data,error}=await db.rpc("my_challenges");
+  if(error){console.warn(error);questBox.innerHTML=offline();return;}
+  questBox.innerHTML=["Semaine","Mois"].map(period=>`<div class="panel extra"><h3>${period==="Semaine"?"📅 Défis de la semaine":"🗓️ Défis du mois"}</h3><div class="bt-quests">${data.filter(q=>QUESTS[q.id]?.[0]===period).map(q=>`<div class="bt-quest"><span class="bt-avatar fr-${q.id}" aria-hidden="true">🥾</span><h4>Contour ${FRAMES[q.id]}</h4><p>${QUESTS[q.id][1]}</p><progress max="${q.goal}" value="${q.done}"></progress><p>${q.done} / ${q.goal}</p>${q.unlocked?`<button type="button" class="btn small" data-f="${q.id}"${profile?.frame===q.id?" disabled":""}>${profile?.frame===q.id?"✓ Porté":"🎉 Gagné : le porter"}</button>`:`<small>Jusqu’au ${new Date(new Date(q.ends_at)-1).toLocaleDateString("fr-FR",{day:"numeric",month:"long",timeZone:"Europe/Paris"})}</small>`}</div>`).join("")}</div></div>`).join("");
+  questBox.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
+    const res=await db.from("profiles").update({frame:b.dataset.f}).eq("id",user.id).select().single();
+    if(fail(res.error))return;profile=res.data;renderQuests();
+  });
 }
 
 /* ----- fil de photos ----- */
@@ -9945,7 +10012,7 @@ async function renderFeed(){
       renderFeed();
     }catch(error){if(path)await db.storage.from("media").remove([path]);button.disabled=false;status.textContent="Échec : "+error.message;}
   };
-  const {data,error}=await db.from("posts").select("*,profiles!posts_author_fkey(username,avatar_path),likes(count),comments(count)").eq("status","visible").order("created_at",{ascending:false}).limit(60);
+  const {data,error}=await db.from("posts").select("*,profiles!posts_author_fkey(username,avatar_path,frame),likes(count),comments(count)").eq("status","visible").order("created_at",{ascending:false}).limit(60);
   const target=el("btFeed");if(!target)return;
   if(error){console.warn(error);target.innerHTML=offline();return;}
   posts=data;
@@ -10060,10 +10127,11 @@ const previous=showPage;
 showPage=function(id){
   previous(id);toggle(false);
   menuBtn.classList.toggle("active",!MAIN.includes(id));
-  if(["communaute","compte","profil","moderation"].includes(id))render(id);
+  if(["communaute","compte","profil","moderation","defis"].includes(id))render(id);
 };
 // session existante, ou retour depuis un e-mail de confirmation
-if(configured)connect();
+if(justConfirmed||linkError)showPage("compte");
+else if(configured)connect();
 })();
 </script>
 
