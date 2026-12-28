@@ -9134,6 +9134,7 @@ function renderBook(){
 function photoBadges(){
   const list=read("bt-carnet",[]),names=new Set(list.map(o=>o.name)),of=g=>new Set(list.filter(o=>o.group.startsWith(g)).map(o=>o.name)).size,quiz=read("bt-scores",{});
   return [["premiere","🌱","Première observation","1 espèce",names.size>=1],["curieux","🔎","Curieux","5 espèces",names.size>=5],["naturaliste","🏅","Naturaliste","20 espèces",names.size>=20],["betes","🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["botaniste","🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["mycologue","🍄","Mycologue","3 champignons",of("Champignons")>=3],["sansfaute","🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(q=>q.score===q.total&&q.total>=10)]]
+    .concat([["photographe","📷","Photographe","10 photos publiées · effet Lucioles"],["bavard","🗨️","Bavard","25 commentaires chez les autres · contour Torrent vivant"],["supporter","🤝","Supporter","50 likes donnés · contour Récif"],["globe","🧭","Globe-trotteur","10 lieux différents · contour Cime des neiges"],["vedette","🌟","Vedette","100 likes reçus · contour Laurier d’or"]].map(x=>[...x,read("biotrek_serveur_v1",[]).includes(x[0])]))
     .map(([id,icon,name,goal,ok])=>({id,icon,name,goal,ok}));
 }
 window.BT_PHOTO_BADGES=photoBadges;
@@ -9919,7 +9920,7 @@ window.BIOTREK_CONFIG = {
   SUPABASE_URL: "https://nnimbqxmffwljsizruef.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_DHjfefks6WGe2NSmnL2xBw_s5e7nD1G",  // clé publique : jamais la clé secret / service_role
   CONTACT_EMAIL: "BioTrek.fr76049@gmail.com",
-  OWNER_ID: ""  // ton identifiant (affiché dans « Mon compte ») : le contour unique ne sera porté que par toi
+  OWNER_ID: "a2546be5-6f54-44d0-b91d-c570ccf676ea"  // ton identifiant (affiché dans « Mon compte ») : le contour unique ne sera porté que par toi
 };
 // ▲▲▲
 (function(){
@@ -9945,7 +9946,7 @@ const panel=make(`<div class="menu-panel" id="menuPanel" hidden></div>`);
 const tab=(id,text)=>{const b=make(`<button type="button" data-page="${id}">${text}</button>`);b.onclick=()=>showPage(id);return b;};
 [...nav.querySelectorAll("button[data-page]")].filter(b=>!MAIN.includes(b.dataset.page)).forEach(b=>panel.append(b));
 const accountTab=tab("compte","👤 Se connecter / créer un compte"),profileTab=tab("profil","🙂 Mon profil"),modTab=tab("moderation",'🛡️ Modération<span class="bt-count" hidden></span>');
-panel.prepend(accountTab,profileTab,tab("communaute","📸 Communauté"),tab("defis","🏆 Défis"));
+panel.prepend(accountTab,profileTab,tab("communaute","📸 Postez vos photos"),tab("defis","🏆 Défis"));
 panel.append(modTab,tab("contact","✉️ Me contacter"));
 const ICONS={rando:"🥾",sac:"🎒",materiel:"🧰",camping:"⛺",photos:"🖼️",quiz:"❓",impact:"🌍"};
 panel.querySelectorAll("button[data-page]").forEach(b=>{const i=ICONS[b.dataset.page];if(i)b.textContent=i+" "+b.textContent.trim();});
@@ -10171,7 +10172,7 @@ async function renderProfile(){
   const byRarity=(a,b)=>RORDER.indexOf(RARITY[a])-RORDER.indexOf(RARITY[b]);
   owned.sort(byRarity);effects.sort(byRarity);
   const leaves=seasonLayer()+(icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):"");
-  profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"${banner}>${leaves}</div>
+  profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"${banner}>${leaves}${isOwner(user.id)?OWNER_FX:""}</div>
   <div class="bt-portrait">${avatar(profile)}<button type="button" class="bt-pen" aria-label="Modifier mon profil" aria-expanded="false" title="Modifier mon profil">✏️</button></div>
   <h3 class="bt-name">${esc(profile.username)}</h3><p class="bt-bio">${esc(profile.bio||"Ajoute une bio avec le crayon ✏️")}</p>
   <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,p)=>n+likeCount(p),0)}</b>❤️ likes</div><div><b>${owned.length+effects.length}/${Object.keys(FRAMES).length+Object.keys(EFFECTS).length}</b>🏆 gagnés</div></div>
@@ -10216,7 +10217,7 @@ async function openMember(username){
   const banner=p?.banner_path?` style="background-image:url('${esc(imageUrl(p.banner_path))}')"`:"";
   const icons=EFFECTS[p?.effect]?.[1];
   const fx=icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):"";
-  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner"${banner}>${seasonLayer()}${fx}</div>
+  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner"${banner}>${seasonLayer()}${fx}${isOwner(p.id)?OWNER_FX:""}</div>
     <div class="bt-portrait">${avatar(p)}</div><h3 class="bt-name">${esc(p.username)}</h3><div class="bt-follow" style="text-align:center"></div><p class="bt-bio">${esc(p.bio||"Pas encore de bio.")}</p>
     <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,x)=>n+likeCount(x),0)}</b>❤️ likes</div></div></div>
     <div class="panel extra"><h3>Ses photos</h3><div class="photo-grid">${mine.map(x=>`<figure class="photo-card"><img src="${esc(imageUrl(x.image_path))}" alt="" loading="lazy"><figcaption>${esc(x.caption)}</figcaption></figure>`).join("")||"Aucune photo pour le moment."}</div></div>`)+'<button type="button" class="reset-map" data-back>← Retour</button>';
@@ -10224,6 +10225,30 @@ async function openMember(username){
   if(p&&window.BT_FOLLOW)memberBox.querySelector(".bt-follow").append(window.BT_FOLLOW.button(p.username));
 }
 window.BT_OPEN_MEMBER=openMember;
+
+/* ----- réservé au propriétaire et récompenses ----- */
+const OWNER_FX=`<div class="bt-mine" aria-hidden="true">${["🦋","✨","🦋","✨","🍃","✨"].map((x,i)=>`<i style="top:${12+(i*29)%60}%;animation-delay:-${i*1.7}s">${x}</i>`).join("")}</div>`;
+NAMES.suivi="Suivi par BioTrek";RARITY.suivi="exclusif";FRAMES.suivi=NAMES.suivi;
+ART.suivi=()=>circle(54,"#d4562f",6)+`<g class="k-spin">${circle(60,"#ffd9a8",3,'stroke-dasharray="14 9"')}</g>`;
+let syncing=false;
+async function syncRewards(){
+  if(syncing||!user||!db||document.hidden)return;syncing=true;
+  try{
+    const won=await db.rpc("claim_badges");
+    if(!won.error&&Array.isArray(won.data)){localStorage.setItem("biotrek_serveur_v1",JSON.stringify(won.data));window.BT_RENDER_BOOK?.();}
+    if(isOwner(user.id)){
+      const now=[...followedNames()],key="biotrek_suivi_envoye_v1",sent=JSON.parse(localStorage.getItem(key)||"[]");
+      for(const [list,on] of [[now.filter(n=>!sent.includes(n)),true],[sent.filter(n=>!now.includes(n)),false]])
+        for(const pseudo of list){
+          const {error}=await db.rpc("owner_follow",{pseudo,actif:on});
+          if(error)throw error;
+          on?sent.push(pseudo):sent.splice(sent.indexOf(pseudo),1);localStorage.setItem(key,JSON.stringify(sent));
+        }
+    }
+  }catch(e){console.warn(e);}
+  syncing=false;
+}
+setInterval(syncRewards,15000);
 
 /* ----- défis ----- */
 const QUESTS={posts:n=>`Publie ${n} photo${n>1?"s":""} de sortie`,comments:n=>`Commente ${n} photos d’autres membres`,likes:n=>`Aime ${n} photos d’autres membres`,
@@ -10247,6 +10272,7 @@ async function renderQuests(){
 
 /* ----- fil de photos ----- */
 async function renderFeed(){
+  closeReel();
   feedBox.innerHTML=`<div class="panel">${user?`<details class="bt-share"${shareOpen?" open":""}><summary>📤 Partager une photo</summary><form class="bt-box" id="btPost"><div class="safety" role="note">⚠️ Veillez à ce que les personnes visibles et reconnaissables sur vos photos soient consentantes.</div><label>Ta photo<input class="field" type="file" name="file" accept="image/*" required></label><label>Légende<input class="field" name="caption" maxlength="500"></label><label>Lieu (facultatif, reste vague pour les espèces fragiles)<input class="field" name="place" maxlength="80"></label><button class="btn">Publier</button><p class="gbif-status" role="status"></p></form></details>`:`<p>Connecte-toi pour publier, aimer et commenter.</p><button type="button" class="btn small" id="btLogin">Se connecter</button>`}</div>
   <div class="row"><button type="button" class="${view==="grid"?"btn small":"reset-map"}" data-v="grid">▦ Grille</button><button type="button" class="${view==="swipe"?"btn small":"reset-map"}" data-v="swipe">⇆ Swipe</button></div><div id="btFeed"><p class="gbif-status">Chargement…</p></div>`;
   feedBox.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;swipeIndex=0;renderFeed();});
@@ -10327,24 +10353,30 @@ async function loadComments(post,box){
   box.append(form);
 }
 
-/* ----- swipe : droite = j'aime, gauche = passer ----- */
+/* ----- swipe plein écran ----- */
+const closeReel=()=>{document.querySelector(".bt-reel")?.remove();document.body.style.overflow="";};
 function renderSwipe(target){
-  const post=posts[swipeIndex];
-  if(!post){target.innerHTML='<div class="bt-swipe panel"><p>Tu as tout vu 🎉</p><button type="button" class="btn small">Recommencer</button></div>';target.querySelector("button").onclick=()=>{swipeIndex=0;renderSwipe(target);};return;}
-  const box=make(`<div class="bt-swipe"><figure class="photo-card">${inner(post)}</figure><div class="row"><button type="button" class="reset-map">✕ Passer</button><button type="button" class="btn small">❤️ J’aime</button></div><p><button type="button" class="bt-link">Signaler</button></p></div>`);
-  const fig=box.querySelector("figure"),[pass,like]=box.querySelectorAll(".row button");let busy=false,start=null,dx=0;
-  const next=async yes=>{
-    if(busy)return;if(yes&&!user){fig.style.transform="";return needLogin();}
-    busy=true;if(yes&&!await setLike(post,true)){busy=false;fig.style.transform="";return;}
-    fig.style.transform=`translateX(${yes?120:-120}%) rotate(${yes?12:-12}deg)`;
-    setTimeout(()=>{swipeIndex++;if(box.isConnected)renderSwipe(target);},200);
-  };
-  pass.onclick=()=>next(false);like.onclick=()=>next(true);box.querySelector("p button").onclick=()=>report("post_id",post.id);
-  fig.onpointerdown=e=>{if(e.target.closest(".bt-who"))return;start=e.clientX;dx=0;fig.setPointerCapture(e.pointerId);};
-  fig.onpointermove=e=>{if(start===null)return;dx=e.clientX-start;fig.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;};
-  fig.onpointerup=()=>{if(start===null)return;start=null;Math.abs(dx)>90?next(dx>0):fig.style.transform="";};
-  fig.onpointercancel=()=>{start=null;fig.style.transform="";};
-  target.replaceChildren(box);
+  closeReel();target.replaceChildren();
+  const reel=make('<div class="bt-reel" role="dialog" aria-label="Photos en plein écran"><button type="button" class="bt-reel-x" aria-label="Fermer">×</button><div class="bt-reel-list"></div></div>');
+  const quit=()=>{closeReel();view="grid";renderFeed();};
+  reel.querySelector(".bt-reel-x").onclick=quit;
+  posts.forEach(post=>{
+    const slide=make(`<section><img src="${esc(imageUrl(post.image_path))}" alt="${esc(post.caption||"Photo")}" loading="lazy"><div class="bt-reel-text"><b>${esc(post.profiles?.username||"")}</b><p>${esc(post.caption)}</p>${post.place?`<p>📍 ${esc(post.place)}</p>`:""}<button type="button" class="bt-link">Signaler</button></div><div class="bt-reel-side"><button type="button" data-a="who" aria-label="Voir le profil">${avatar({...post.profiles,id:post.author})}</button><button type="button" data-a="like"></button><button type="button" data-a="com" aria-label="Commenter">💬<small>${commentCount(post)}</small></button><button type="button" data-a="share" aria-label="Partager">↗️<small>Partager</small></button></div><div class="bt-reel-sheet bt-comments" hidden><button type="button" class="bt-link">Fermer les commentaires</button><div></div></div></section>`);
+    const q=x=>slide.querySelector(x),like=q('[data-a="like"]'),sheet=q(".bt-reel-sheet");
+    const paint=()=>{like.innerHTML=`${liked.has(post.id)?"❤️":"🤍"}<small>${likeCount(post)}</small>`;like.setAttribute("aria-label","J’aime");};paint();
+    const login=()=>{closeReel();view="grid";needLogin();};
+    like.onclick=async()=>{if(!user)return login();like.disabled=true;await setLike(post,!liked.has(post.id));like.disabled=false;paint();};
+    q('[data-a="com"]').onclick=()=>{sheet.hidden=!sheet.hidden;if(!sheet.hidden)loadComments(post,sheet.lastElementChild);};
+    sheet.firstElementChild.onclick=()=>{sheet.hidden=true;};
+    q('[data-a="share"]').onclick=async()=>{
+      const url=location.href.split("#")[0]+"#photo-"+post.id;
+      try{if(navigator.share)await navigator.share({title:"BioTrek",text:post.caption||"Une photo sur BioTrek",url});else{await navigator.clipboard.writeText(url);alert("Lien copié !");}}catch(e){}
+    };
+    q('[data-a="who"]').onclick=()=>{closeReel();view="grid";openMember(post.profiles?.username);};
+    q(".bt-reel-text button").onclick=()=>report("post_id",post.id);
+    reel.lastElementChild.append(slide);
+  });
+  document.body.append(reel);document.body.style.overflow="hidden";
 }
 
 /* ----- modération ----- */
@@ -11091,6 +11123,48 @@ function start(){
   setInterval(()=>{try{if(member())watchChallenges();}catch(e){}},20000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+<style>
+.bt-share{margin-bottom:20px}#btFeed{margin-top:18px}.panel>.row{margin-top:18px}
+.photo-card img{cursor:pointer}
+.bt-reel,.bt-view{position:fixed;inset:0;z-index:9000;background:#000;color:#fff}
+.bt-reel-list{height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
+.bt-reel section{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.bt-reel section>img{width:100%;height:100%;object-fit:contain}
+.bt-reel-x{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:12px;z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:#0008;color:#fff;font-size:1.6rem;cursor:pointer}
+.bt-reel-text{position:absolute;left:14px;right:90px;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-shadow:0 1px 6px #000}.bt-reel-text p{margin:4px 0}.bt-reel-text .bt-link{color:#ddd}
+.bt-reel-side{position:absolute;right:10px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:16px;justify-items:center}
+.bt-reel-side button{border:0;background:none;color:#fff;font-size:1.9rem;cursor:pointer;display:grid;justify-items:center;text-shadow:0 1px 6px #000}.bt-reel-side small{font-size:.75rem}.bt-reel-side .bt-avatar{width:48px;height:48px}
+.bt-reel-sheet{position:absolute;left:0;right:0;bottom:0;max-height:60%;overflow:auto;background:#14241c;color:#f3ecd4;padding:14px;border-radius:18px 18px 0 0;z-index:2}.bt-reel-sheet .bt-link{color:#f4d67e}
+.bt-view{overflow:auto;background:#0f1a14;padding:64px 16px 32px}.bt-view>div{max-width:720px;margin:auto}.bt-view img{width:100%;border-radius:16px}.bt-view p{font-size:1.05rem;line-height:1.6;overflow-wrap:anywhere}
+.bt-mine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,#f4d67e00,#f4d67e66,#4fe0b055,#8a4fd044,#f4d67e00);background-size:300% 100%;animation:bt-aurora 7s linear infinite}
+.bt-mine i{position:absolute;left:-8%;font-style:normal;animation:bt-fly 10s linear infinite}
+@keyframes bt-aurora{to{background-position:-300% 0}}@keyframes bt-fly{50%{transform:translateY(-22px)}100%{left:105%}}
+@media(prefers-reduced-motion:reduce){.bt-mine,.bt-mine i{animation:none}}
+#carte .maphint,#carte #countryName,#carte #hikeButton:disabled{color:#10291c!important;background:#fff!important;opacity:1!important;text-shadow:none!important;font-weight:600;border:1px solid #2f6b4a!important}
+#carte .maphint,#carte #countryName{padding:8px 12px;border-radius:10px}#carte .maphint:empty{display:none}#carte .map-controls{margin-top:12px;gap:10px}
+html.bt-dark #carte .maphint,html.bt-dark #carte #countryName,html.bt-dark #carte #hikeButton:disabled{color:#f6f1dc!important;background:#17211d!important;border-color:#e9d9a8!important}
+</style>
+<script>
+(function(){
+const show=(img,text,place,who)=>{
+  document.querySelector(".bt-view")?.remove();
+  const v=document.createElement("div");v.className="bt-view";v.setAttribute("role","dialog");
+  v.innerHTML='<button type="button" class="bt-reel-x" aria-label="Retour">←</button><div><img alt=""><h3></h3><p></p><p></p></div>';
+  v.querySelector("img").src=img;v.querySelector("h3").textContent=who||"";
+  const [d,l]=v.querySelectorAll("p");d.textContent=text||"Pas de description.";l.textContent="📍 "+(place||"Lieu non précisé");
+  v.querySelector("button").onclick=()=>v.remove();document.body.append(v);
+};
+const find=async(col,val)=>{try{const a=await window.BT_DB?.();return a?(await a.db.from("posts").select("image_path,caption,place,profiles!posts_author_fkey(username)").eq(col,val).maybeSingle()).data:null;}catch(e){return null;}};
+document.addEventListener("click",async e=>{
+  const img=e.target.closest(".photo-card img");if(!img)return;
+  const path=img.src.split("/media/")[1],post=path&&await find("image_path",decodeURIComponent(path));
+  show(img.src,post?post.caption:img.closest("figure").querySelector("figcaption")?.innerText,post?.place,post?.profiles?.username);
+});
+// lien partagé : #photo-<identifiant>
+const id=location.hash.startsWith("#photo-")&&location.hash.slice(7);
+if(id)setTimeout(async()=>{const p=await find("id",id),a=p&&await window.BT_DB();if(p)show(a.db.storage.from("media").getPublicUrl(p.image_path).data.publicUrl,p.caption,p.place,p.profiles?.username);},1500);
 })();
 </script>
 </body>
