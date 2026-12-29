@@ -9021,7 +9021,7 @@ notify("✓ Copiée : colle-la (Ctrl+V)");
 }
 async function render(){
 try{
-const all=await run("readonly",s=>s.getAll()),q=normalizeLocationName(el("photoSearch").value);
+const all=(await run("readonly",s=>s.getAll())).filter(p=>!p.owner||p.owner===localStorage.getItem("zz_compte")),q=normalizeLocationName(el("photoSearch").value);
 const list=all.filter(p=>!q||normalizeLocationName(p.title+" "+p.place).includes(q)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.id-a.id);
 urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
 el("photoGrid").replaceChildren(...list.map(photo=>{
@@ -9036,7 +9036,7 @@ if(!list.length)el("photoGrid").textContent=all.length?"Aucune photo ne correspo
 }
 el("photoForm").onsubmit=async e=>{
 e.preventDefault();const button=e.target.querySelector("button"),files=[...el("photoFile").files];let added=0,failed=0;button.disabled=true;status.textContent="Ajout en cours…";
-for(const file of files){try{const blob=await shrink(file);await run("readwrite",s=>s.add({blob,title:el("photoTitle").value.trim(),place:el("photoPlace").value.trim(),date:el("photoDate").value,note:el("photoNote").value.trim()}));added++;}catch(error){console.error(error);failed++;}}
+for(const file of files){try{const blob=await shrink(file);await run("readwrite",s=>s.add({owner:localStorage.getItem("zz_compte")||undefined,blob,title:el("photoTitle").value.trim(),place:el("photoPlace").value.trim(),date:el("photoDate").value,note:el("photoNote").value.trim()}));added++;}catch(error){console.error(error);failed++;}}
 status.textContent=`${added} photo(s) ajoutée(s).`+(failed?` ${failed} fichier(s) illisible(s) ou impossible(s) à enregistrer (le format HEIC n’est pas lu par tous les navigateurs).`:"");
 button.disabled=false;if(added)e.target.reset();render();
 };
@@ -9155,6 +9155,7 @@ function renderBook(){
   all.push({id:"gardien",icon:"🛡️",name:"Gardien du vivant",goal:"Tous les sceaux cachés (badge et contour exclusif)",ok:Boolean(window.BT_GARDIEN_DONE?.())});
   el("badgeList").replaceChildren(...all.map(x=>{
     const card=make(`<div class="xcard${x.ok?"":" badge-off"}"><h4>${x.icon} ${x.name}</h4>${x.goal} · ${x.ok?"obtenu":"à débloquer"}</div>`);
+    if(x.id==="renard"&&window.BT_FOX_MEDAL){card.querySelector("h4").textContent=x.name;card.insertAdjacentHTML("afterbegin",`<div style="width:96px">${window.BT_FOX_MEDAL(true)}</div>`);}
     if(x.ok&&v){
       const btn=make(`<div><button type="button" class="btn small">${v.has(x.id)?"Retirer de la vitrine":"Exposer dans la vitrine"}</button></div>`);
       btn.firstElementChild.onclick=()=>v.toggle(x.id);card.append(btn);
@@ -9165,7 +9166,8 @@ function photoBadges(){
   const list=read("bt-carnet",[]),names=new Set(list.map(o=>o.name)),of=g=>new Set(list.filter(o=>o.group.startsWith(g)).map(o=>o.name)).size,quiz=read("bt-scores",{});
   return [["premiere","🌱","Première observation","1 espèce",names.size>=1],["curieux","🔎","Curieux","5 espèces",names.size>=5],["naturaliste","🏅","Naturaliste","20 espèces",names.size>=20],["betes","🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["botaniste","🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["mycologue","🍄","Mycologue","3 champignons",of("Champignons")>=3],["sansfaute","🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(q=>q.score===q.total&&q.total>=10)]]
     .concat([["photographe","📷","Photographe","10 photos publiées · effet Forêt vivante"],["bavard","🗨️","Bavard","25 commentaires chez les autres · effet Feu de camp"],["supporter","🤝","Supporter","50 likes donnés · effet Grand envol"],["globe","🧭","Globe-trotteur","10 lieux différents · effet Le randonneur"],["vedette","🌟","Vedette","100 likes reçus · effet Étoiles filantes"],["phenix","🔥","Phénix","LÉGENDAIRE : 500 likes reçus · contour Phénix"],["dragon","🐉","Dragon sylvestre","LÉGENDAIRE : 100 photos publiées dans 30 lieux · contour Dragon"],["boreal","🌌","Veilleur boréal","LÉGENDAIRE : 200 commentaires, 300 likes donnés, 50 jours de publication · effet Aurore boréale"]].map(x=>[...x,read("biotrek_serveur_v1",[]).includes(x[0])]))
-    .map(([id,icon,name,goal,ok])=>({id,icon,name,goal,ok}));
+    .map(([id,icon,name,goal,ok])=>({id,icon,name,goal,ok}))
+    .concat(localStorage.getItem("biotrek_renard")==="1"?[{id:"renard",icon:"🦊",name:"Renard endormi",goal:"LÉGENDAIRE : hommage au Renardeau découvert · contour Renard endormi",ok:true}]:[]);
 }
 window.BT_PHOTO_BADGES=photoBadges;
 window.BT_RENDER_BOOK=renderBook;
@@ -10054,6 +10056,7 @@ async function setUser(next,event){
   profile=null;isMod=false;banned=false;liked=new Set();
   // après le lien de confirmation, on demande de se connecter soi-même
   if(user&&justConfirmed){await db.auth.signOut({scope:"local"});return;}
+  if(user&&window.BT_SWITCH?.(user.id))return;
   if(user){
     profile=(await db.from("profiles").select("*").eq("id",user.id).maybeSingle()).data;
     isMod=Boolean((await db.from("moderators").select("user_id").eq("user_id",user.id).maybeSingle()).data);
@@ -11203,11 +11206,24 @@ function emojiMedal(icon,on){
   <text y="3" text-anchor="middle" dominant-baseline="central" font-size="62">${icon}</text></svg>`;
 }
 
+/* médaille du renard : même monture que Gardien du vivant, renard + manette au centre */
+const foxMedal=on=>{
+  const svg=medal(on),a=svg.indexOf('<circle cy="-14" r="29"'),b=svg.indexOf('<path d="M-44-22A49');
+  const fox=`<circle cy="-14" r="32" fill="#f4d67e" opacity=".16"/>
+  <g transform="translate(0 -17)"><path d="M-27-4L-30-32L-8-19ZM27-4L30-32L8-19Z" fill="#d96d27" stroke="#5a2a12" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M-31-3Q0-34 31-3Q18 15 0 28Q-18 15-31-3Z" fill="#e8843a"/><path d="M-28 1Q-10 2 0 14Q10 2 28 1Q16 17 0 28Q-16 17-28 1Z" fill="#fff1d6"/>
+  <circle cx="-11" cy="-5" r="3" fill="#2b1408"/><circle cx="11" cy="-5" r="3" fill="#2b1408"/><circle cy="25" r="4" fill="#2b1408"/></g>
+  <g transform="translate(0 30)"><path d="M-18-13H18C31-13 36 15 27 17C21 18 16 8 11 6H-11C-16 8-21 18-27 17C-36 15-31-13-18-13Z" fill="#f4d67e" stroke="#7a5214" stroke-width="2"/>
+  <path d="M-20-3H-10M-15-8V2" stroke="#062a20" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="13" cy="-6" r="2.6" fill="#062a20"/><circle cx="19" cy="0" r="2.6" fill="#062a20"/></g>`;
+  return svg.slice(0,a)+fox+svg.slice(b);
+};
+window.BT_FOX_MEDAL=foxMedal;
 /* ----- vitrine : 3 badges au maximum ----- */
 // Pour ajouter un badge : une ligne ici (identifiant, nom, dessin, condition d'obtention).
 const BADGES=[
   {id:"gardien",name:"Gardien du vivant",art:medal,earned:done,preview:true},
-  ...((window.BT_PHOTO_BADGES&&window.BT_PHOTO_BADGES())||[]).map(x=>({id:x.id,name:x.name,art:on=>emojiMedal(x.icon,on),earned:()=>Boolean(window.BT_PHOTO_BADGES().find(y=>y.id===x.id)?.ok)}))
+  ...((window.BT_PHOTO_BADGES&&window.BT_PHOTO_BADGES())||[]).map(x=>({id:x.id,name:x.name,art:x.id==="renard"?foxMedal:on=>emojiMedal(x.icon,on),earned:()=>Boolean(window.BT_PHOTO_BADGES().find(y=>y.id===x.id)?.ok)}))
 ];
 const SLOTS=3,VK="biotrek_vitrine_v1";
 let shownBadges=[];
@@ -11503,6 +11519,34 @@ document.getElementById("contact")?.append(d);
 /* synchronisation entre appareils d'un même compte */
 const SNAPK="biotrek_sync_snap2",mineKey=k=>/^(bt-|bt_|biotrek|bagv2:)/.test(k)&&!/^(biotrek_sync_snap|bt_tr_|bt-catalogue|bt-aquatic|bt-tab)/.test(k);
 let busy=false;
+/* un espace local par compte : rien ne passe d'un compte à l'autre */
+const OWNER="zz_compte",accountKey=k=>mineKey(k)||k===SNAPK||k==="photo_del_attente";
+window.BT_SWITCH=uid=>{
+  let prev=localStorage.getItem(OWNER);
+  if(!prev)try{prev=JSON.parse(localStorage.getItem(SNAPK))?.uid;}catch(e){}
+  if(!prev||prev===uid){localStorage.setItem(OWNER,uid);return false;}
+  const keys=Object.keys(localStorage).filter(accountKey),kept={};
+  keys.forEach(k=>kept[k]=localStorage.getItem(k));
+  try{localStorage.setItem(OWNER+":"+prev,JSON.stringify(kept));}catch(e){console.warn(e);}
+  keys.forEach(k=>localStorage.removeItem(k));
+  try{Object.entries(JSON.parse(localStorage.getItem(OWNER+":"+uid))||{}).forEach(([k,v])=>localStorage.setItem(k,v));}catch(e){console.warn(e);}
+  localStorage.setItem(OWNER,uid);
+  location.reload();
+  return true;
+};
+/* une seule fois par compte et par appareil ; le dev et leauleau gardent tout */
+const RESTES=["bt-carnet","bt-scores","biotrek_owner_frame","biotrek_owner_effect","biotrek_owner_unlock","biotrek_renard","biotrek_gardien_v1","biotrek_vitrine_v1","biotrek_serveur_v1"];
+async function cleanup(a){
+  const uid=a.user.id,flag="zz_nettoye:"+uid;
+  if(localStorage.getItem(flag)||uid===window.BIOTREK_CONFIG.OWNER_ID)return false;
+  const {data,error}=await a.db.from("profiles").select("username").eq("id",uid).maybeSingle();
+  if(error||!data)throw error||new Error("profil introuvable");
+  localStorage.setItem(flag,"1");
+  if(data.username.toLowerCase()==="leauleau")return false;
+  [...RESTES,SNAPK].forEach(k=>localStorage.removeItem(k));
+  location.reload();
+  return true;
+}
 const json=v=>{try{return JSON.parse(v);}catch(e){return null;}};
 const box=document.createElement("div");box.className="panel";box.innerHTML='<h3>🔄 Synchronisation</h3><p role="status">En attente…</p><button type="button" class="btn small">Synchroniser maintenant</button>';
 document.getElementById("compte")?.append(box);
@@ -11513,6 +11557,7 @@ async function sync(){
   try{
     const a=await window.BT_DB?.();
     if(!a?.user)say("Connecte-toi avec le même compte sur chaque appareil.");
+    else if(window.BT_SWITCH(a.user.id)||await cleanup(a))return;
     else{
       const {data,error}=await a.db.from("user_sync").select("data").eq("user_id",a.user.id).maybeSingle();
       if(error)throw error;
@@ -11703,8 +11748,9 @@ function mark(){document.querySelectorAll(".species h3").forEach(h=>{if(isFox(h)
 new MutationObserver(mark).observe(document.body,{childList:true,subtree:true});mark();
 function reward(){
   try{if(localStorage.getItem("biotrek_renard"))return;localStorage.setItem("biotrek_renard","1");}catch(e){return;}
+  window.BT_RENDER_BOOK?.();
   const n=document.createElement("div");n.className="gv-alert";n.setAttribute("role","status");n.style.zIndex=20001;
-  n.innerHTML='<div class="gv-alert-art"><span>🦊</span></div><div><b>Badge secret légendaire</b><span>Renard endormi, en souvenir du Renardeau. Son contour t’attend dans « Modifier mon profil » (recharge la page).</span></div><button type="button" class="gv-x" aria-label="Fermer">×</button>';
+  n.innerHTML='<div class="gv-alert-art">'+(window.BT_FOX_MEDAL?window.BT_FOX_MEDAL(true):'<span>🦊</span>')+'</div><div><b>Badge secret légendaire</b><span>Renard endormi, en souvenir du Renardeau. Son contour t’attend dans « Modifier mon profil » (recharge la page).</span></div><button type="button" class="gv-x" aria-label="Fermer">×</button>';
   n.querySelector("button").onclick=()=>n.remove();document.body.append(n);setTimeout(()=>n.remove(),12000);
 }
 function open(from){
