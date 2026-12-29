@@ -11622,5 +11622,115 @@ header nav>button{padding:8px 9px!important;font-size:.8rem!important;white-spac
 @media(max-width:359px){header nav>button{padding:7px 5px!important;font-size:.7rem!important}}
 </style>
 <style>.bt-likedbtn{display:block;margin:0 0 12px}</style>
+<style>
+#impactPlus .live-strip{margin-top:12px}#impactPlus h3{margin:22px 0 4px}#impactPlus p.note{margin:0;font-size:.85rem;opacity:.8}
+#impactPlus .live-num{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#impactPlus .since{display:block;font-weight:700;margin-top:6px}
+</style>
+<script>
+/* onglet Impact : compteurs estimés (chaque seconde) et données réelles (chaque minute) */
+(function(){
+const section=document.getElementById("impact"),after=section&&section.querySelector(".live-strip");if(!after)return;
+const DAY=86400,YEAR=365.25*DAY,opened=Date.now();
+// [titre, quantité par an, unité, explication, comparaison, source, lien]
+const COUNTERS=[
+["💨 CO₂ rejeté cette année",42.2e9,"t","de CO₂ émises par les activités humaines (énergies fossiles et déforestation), sur la base de 42,2 milliards de tonnes en 2025.","Plus de 1 300 tonnes chaque seconde.","Global Carbon Budget 2025","https://globalcarbonbudget.org/"],
+["🪓 Forêts coupées cette année",10.9e6,"ha","de forêts détruites (moyenne 2015-2025, avant de compter les forêts qui repoussent).","Environ un demi-terrain de football chaque seconde.","FAO, FRA 2025","https://www.fao.org/forest-resources-assessment/en/"],
+["🏜️ Terres saines dégradées",100e6,"ha","de terres fertiles perdues : au moins 100 millions d’hectares par an (mesure 2015-2019).","Plus de 3 hectares chaque seconde.","ONU, lutte contre la désertification","https://www.unccd.int/node/24657"],
+["🍞 Nourriture jetée",1.05e9,"t","gaspillées dans les commerces, la restauration et les maisons (base 2022).","Environ 33 tonnes chaque seconde.","PNUE, Food Waste Index 2024","https://www.unep.org/en/news-and-stories/press-release/world-squanders-over-1-billion-meals-day-un-report"],
+["🍽️ Repas jetés à la maison",1e9*365.25,"repas","comestibles mis à la poubelle : au moins 1 milliard par jour.","Plus de 11 000 repas chaque seconde.","PNUE, Food Waste Index 2024","https://www.unep.org/en/news-and-stories/press-release/world-squanders-over-1-billion-meals-day-un-report"],
+["👕 Textiles jetés",92e6,"t","de vêtements et tissus devenus des déchets.","Un camion-poubelle plein chaque seconde.","PNUE","https://www.unep.org/news-and-stories/press-release/unsustainable-fashion-and-textiles-focus-international-day-zero"],
+["📱 Déchets électroniques",62e6,"t","de téléphones, appareils et câbles jetés (base 2022, en hausse). Seuls 22 % sont recyclés comme il faut.","Près de 2 tonnes chaque seconde.","ONU, Global E-waste Monitor 2024","https://www.itu.int/en/ITU-D/Environment/Pages/Publications/The-Global-E-waste-Monitor-2024.aspx"],
+["🦈 Requins tués par la pêche",80e6,"requins","environ 80 millions par an, dont au moins 25 millions d’espèces menacées (étude parue en 2024).","Plus de 2 requins chaque seconde.","Université de Californie, revue Science","https://news.ucsb.edu/2024/021304/global-study-reveals-pathways-save-threatened-sharks-despite-rising-mortality-trends"]];
+const today=()=>new Date().toLocaleDateString("sv-SE");
+// [titre, adresse, champ, explication]
+const LIVE=[
+["📸 Observations de la nature",()=>"https://api.inaturalist.org/v1/observations?per_page=0","total_results","partagées sur iNaturalist depuis sa création."],
+["🆕 Ajoutées aujourd’hui",()=>"https://api.inaturalist.org/v1/observations?per_page=0&created_d1="+today(),"total_results","nouvelles observations envoyées aujourd’hui sur iNaturalist."],
+["🧬 Espèces observées",()=>"https://api.inaturalist.org/v1/observations/species_counts?per_page=0","total_results","espèces différentes photographiées ou signalées sur iNaturalist."],
+["⚠️ Espèces menacées observées",()=>"https://api.inaturalist.org/v1/observations/species_counts?per_page=0&threatened=true","total_results","espèces classées comme menacées, vues au moins une fois sur iNaturalist."],
+["🌍 Données sur le vivant",()=>"https://api.gbif.org/v1/occurrence/search?limit=0","count","relevés d’êtres vivants réunis par le réseau scientifique mondial GBIF."]];
+const box=document.createElement("div");box.id="impactPlus";
+box.innerHTML=`<h3>⏱️ Pendant que tu lis…</h3><p class="note">Estimations depuis le 1er janvier, calculées à partir des moyennes annuelles publiées. Elles avancent chaque seconde.</p><div class="live-strip">${COUNTERS.map(([t,,,text,comp,source,url])=>`<div class="live-card"><span class="live-badge"><span class="live-dot" aria-hidden="true"></span>${t}</span><strong class="live-num">—</strong><small>${text}<span class="comp">💡 ${comp}</span><span class="since"></span><a href="${url}" target="_blank" rel="noopener">${source} ↗</a></small></div>`).join("")}</div>
+<h3>📡 En direct des bases scientifiques</h3><p class="note" id="liveStamp" role="status">Chargement…</p><div class="live-strip">${LIVE.map(([t,,,text])=>`<div class="live-card"><span class="live-badge"><span class="live-dot" aria-hidden="true"></span>${t}</span><strong class="live-num">—</strong><small>${text}</small></div>`).join("")}</div>`;
+after.after(box);
+const [counterNums,liveNums]=[...box.querySelectorAll(".live-strip")].map(g=>[...g.querySelectorAll(".live-num")]);
+const since=[...box.querySelectorAll(".since")],fmt=n=>Math.floor(n).toLocaleString("fr-FR");
+let asked=0,busy=false;
+async function fetchLive(){
+  if(busy||document.hidden||section.classList.contains("hidden")||Date.now()-asked<60000)return;
+  busy=true;asked=Date.now();
+  const results=await Promise.all(LIVE.map(async([,url,field],i)=>{
+    try{const r=await fetch(url(),{cache:"no-store"});if(!r.ok)return false;const value=(await r.json())[field];if(typeof value!=="number")return false;liveNums[i].textContent=fmt(value);return true;}catch(e){return false;}
+  }));
+  const time=new Date().toLocaleTimeString("fr-FR");
+  document.getElementById("liveStamp").textContent=results.every(Boolean)?`Vraies données, actualisées chaque minute. Dernière mise à jour : ${time}.`:results.some(Boolean)?`Certaines données n’ont pas répondu à ${time} ; nouvel essai dans une minute.`:`Données indisponibles (connexion ?). Nouvel essai dans une minute.`;
+  busy=false;
+}
+function tick(){
+  if(section.classList.contains("hidden"))return;
+  const now=new Date(),elapsed=(now-new Date(now.getFullYear(),0,1))/1000,here=(now-opened)/1000;
+  COUNTERS.forEach(([,perYear,unit],i)=>{counterNums[i].textContent=fmt(elapsed*perYear/YEAR)+" "+unit;since[i].textContent=`+ ${fmt(here*perYear/YEAR)} ${unit} depuis ton arrivée`;});
+  fetchLive();
+}
+tick();setInterval(tick,1000);
+})();
+</script>
+<!-- Easter egg : hommage à Dan Field, sur le nom du renard roux -->
+<style>
+.df-name{cursor:help;width:fit-content}
+#dfPage{position:fixed;inset:0;z-index:20000;overflow-y:auto;background:linear-gradient(#050d14,#0c2219 60%,#14362a);color:#f4ecd4;font-family:Palatino,"Palatino Linotype",Georgia,serif;text-align:center;opacity:0;transition:opacity 1.2s}
+#dfPage.on{opacity:1}
+#dfPage .sky i{position:fixed;width:4px;height:4px;border-radius:50%;background:#f0e2b8;box-shadow:0 0 10px 3px #f0bd6599;animation:df-glow 6s ease-in-out infinite;pointer-events:none}
+@keyframes df-glow{0%,100%{opacity:.15;transform:none}50%{opacity:1;transform:translate(14px,-30px)}}
+#dfPage article{position:relative;max-width:38rem;margin:0 auto;padding:64px 24px 80px;line-height:1.75;font-size:1.1rem}
+#dfPage article>*{animation:df-in 1.6s ease both;animation-delay:var(--d,0s)}
+@keyframes df-in{from{opacity:0;transform:translateY(14px)}}
+#dfPage .fox{font-size:5rem;line-height:1.2;filter:drop-shadow(0 0 24px #f0a04bcc)}
+#dfPage h2{font-size:clamp(2.6rem,9vw,4.4rem);margin:8px 0;color:#f4d67e;line-height:1.1}
+#dfPage .date{font-style:italic;color:#d8cda9;margin:0 0 32px}
+#dfPage hr{border:0;height:1px;background:linear-gradient(90deg,transparent,#e9d9a8,transparent);margin:32px 0}
+#dfPage .bye{font-size:1.5rem;color:#f4d67e;margin-top:32px}
+#dfPage button{position:fixed;top:14px;right:14px;z-index:2;background:#14362a;color:#f4ecd4;border:1px solid #e9d9a8;border-radius:99px;padding:8px 16px;font:inherit;font-size:.95rem;cursor:pointer;animation:none}
+@media(prefers-reduced-motion:reduce){#dfPage,#dfPage *{animation:none!important;transition:none!important}}
+</style>
+<script>
+(()=>{
+const isFox=el=>el&&el.textContent.trim()==="Renard roux";
+function mark(){document.querySelectorAll(".species h3").forEach(h=>{if(isFox(h)&&!h.classList.contains("df-name")){h.classList.add("df-name");h.tabIndex=0;}});}
+new MutationObserver(mark).observe(document.body,{childList:true,subtree:true});mark();
+function open(from){
+  if(document.getElementById("dfPage"))return;
+  const page=document.createElement("div");page.id="dfPage";
+  page.setAttribute("role","dialog");page.setAttribute("aria-modal","true");page.setAttribute("aria-label","Hommage à Dan Field");
+  const stars=Array.from({length:35},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:-${Math.random()*6}s"></i>`).join("");
+  page.innerHTML=`<div class="sky" aria-hidden="true">${stars}</div><button type="button">Retour au sentier</button>
+  <article>
+   <div class="fox" aria-hidden="true">🦊</div>
+   <h2>Dan Field</h2>
+   <p class="date">Le Renardeau<br>Parti à 40 ans, dans la nuit du 25 au 26 novembre 2025</p>
+   <p style="--d:.6s">Certains sentiers se parcourent à pied. D’autres, manette en main, avec une voix amie qui nous dit de venir voir ce qu’elle vient de trouver.</p>
+   <p style="--d:1.4s">Dan avait ce talent : dénicher les petits jeux indépendants, les curiosités, les pépites cachées, et les partager avec une joie et une bienveillance qui donnaient envie de rester.</p>
+   <p style="--d:2.2s">Un cancer foudroyant l’a emporté bien trop tôt. Il laisse sa famille, ses proches et toute une communauté pour qui ses vidéos étaient un rendez-vous, un réconfort, une compagnie.</p>
+   <hr style="--d:3s">
+   <p style="--d:3s">Comme un renard à la lisière du bois, tu nous as appris à rester curieux et à regarder là où personne ne regardait.</p>
+   <p class="bye" style="--d:4s">Merci pour les découvertes et pour les sourires.<br>Adieu, Dan. Bonne route, Renardeau.</p>
+  </article>`;
+  const close=()=>{page.remove();document.body.style.overflow="";document.removeEventListener("keydown",esc,true);from.focus();};
+  const esc=e=>{if(e.key==="Escape"){e.stopPropagation();close();}};
+  page.querySelector("button").onclick=close;
+  document.addEventListener("keydown",esc,true);
+  document.body.append(page);document.body.style.overflow="hidden";
+  page.querySelector("button").focus({preventScroll:true});
+  requestAnimationFrame(()=>page.classList.add("on"));
+}
+function trigger(e){
+  const h=e.target.closest&&e.target.closest(".species h3.df-name");
+  if(!h||(e.type==="keydown"&&e.key!=="Enter"))return;
+  e.preventDefault();e.stopPropagation();open(h);
+}
+document.addEventListener("click",trigger,true);
+document.addEventListener("keydown",trigger,true);
+})();
+</script>
 </body>
 </html>
