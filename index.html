@@ -9090,9 +9090,9 @@ showPage=function(id){previous(id);if(id==="photos")render();};
 .seen-form{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;width:100%}
 .seen-form[hidden]{display:none}
 .seen-form input{min-width:0;flex:1 1 140px}
-#daily{display:flex;gap:16px;align-items:center;flex-wrap:wrap;cursor:pointer;text-align:left;width:100%;font:inherit}
-#daily span{font-size:3rem}
-#daily div{flex:1 1 220px}
+
+
+
 #soundBox audio{width:100%;margin:8px 0}
 @media print{
 body.print-fiche *:not(:has(#modal)):not(#modal):not(#modal *){display:none!important}
@@ -9115,8 +9115,7 @@ const panel=(id,title,html,fold=true)=>make(fold?`<details class="panel extra" i
 
 /* ---- espèce du jour (accueil) ---- */
 const now=new Date(),day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5),today=species[day%species.length];
-const daily=make(`<button type="button" class="panel extra" id="daily"><span aria-hidden="true">${today.emoji}</span><div><small>Espèce du jour</small><h3>${esc(today.name)}</h3><p>${esc(today.role||today.description||"")}</p></div></button>`);
-daily.onclick=()=>openSpecies(today.name);
+const daily=make(`<div class="extra" id="daily"></div>`);
 el("home").querySelector(".stats").after(daily);
 
 /* ---- avertissement et actions sur les fiches ---- */
@@ -10011,10 +10010,7 @@ let shownDay=null;
 function renderDay(){
   const day=dayNumber();if(day===shownDay)return;shownDay=day;
   const s=species[day%species.length],daily=el("daily");
-  if(daily){
-    daily.querySelector("span").textContent=s.emoji;daily.querySelector("h3").textContent=s.name;
-    daily.querySelector("p").textContent=s.role||s.description||"";daily.onclick=()=>openSpecies(s.name);
-  }
+  if(daily)daily.innerHTML=`<div class="sectionhead"><div><h2>Espèce du jour</h2></div></div><div class="cards">${featuredCard(s)}</div>`;
   // 6 espèces par jour, les mêmes pour tout le monde ; toute la liste défile avant de recommencer
   const COUNT=6,order=species.map((x,i)=>i).sort((a,b)=>((a*7919+13)%10007)-((b*7919+13)%10007));
   el("homeFeaturedGrid").innerHTML=Array.from({length:COUNT},(_,i)=>featuredCard(species[order[(day*COUNT+i)%order.length]])).join("");
@@ -10378,7 +10374,7 @@ SCENES.fx_boreal=()=>{
   const u="bo"+(++n);
   const veil=(y,c,d)=>`<g class="a-sway" style="animation-delay:-${d}s;transform-origin:300px 190px">${P(`M-40 ${y+50}C90 ${y-60} 190 ${y+70} 320 ${y}S520 ${y-50} 650 ${y+10}L650 ${y+70}C520 ${y+20} 440 ${y+80} 320 ${y+65}S100 ${y+20}-40 ${y+115}Z`,`url(#${u}${c})`)}</g>`;
   return svg(`<defs>${[["a","#3dffb0"],["b","#8a6bff"],["c","#ff6fd8"]].map(([k,c])=>`<linearGradient id="${u}${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c}" stop-opacity="0"/><stop offset=".55" stop-color="${c}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join("")}</defs>`+ciel("#020617","#0b2440",u)+etoiles(50)+veil(30,"a",0)+veil(12,"b",1.3)+veil(55,"c",2.4)
-  +`<g class="sc-fly" style="animation-duration:22s"><g transform="translate(120 55) scale(-1 1)">${P("M0 0C18-22 62-20 82-4C92 2 100-2 108-12C108-4 112-2 120-6C116 4 108 8 100 8C80 22 30 24 8 12C2 9 0 5 0 0Z","#bfe9ff",'opacity=".55"')}${S("M12 10Q45 18 78 8M20 14Q45 20 70 13","#fff",1)}<circle cx="18" cy="-1" r="2" fill="#fff"/></g></g>`
+  +`<g class="bt-whale"><g transform="translate(130 70) scale(-1.1 1.1)">${P("M0 0C18-22 62-20 82-4C92 2 100-2 108-12C108-4 112-2 120-6C116 4 108 8 100 8C80 22 30 24 8 12C2 9 0 5 0 0Z","#d9f4ff",'opacity=".95" stroke="#fff" stroke-width="1.2"')}${S("M12 10Q45 18 78 8M20 14Q45 20 70 13","#fff",1)}<circle cx="18" cy="6" r="2.2" fill="#0b2440"/></g></g>`
   +P("M0 152C60 140 90 112 130 120S200 160 250 150S330 128 390 142S480 100 520 110S580 140 600 136V190H0Z","#050d18")+S("M112 126L130 120L146 127M500 115L520 110L538 119","#cfe9ff",3));
 };
 })();
@@ -11524,5 +11520,86 @@ setTimeout(sync,2500);setInterval(sync,15000);document.addEventListener("visibil
 @media(prefers-reduced-motion:reduce){.bt-ring svg [class^="a-"]{animation:none}}
 </style>
 <style>.hunt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.hunt-grid figure{margin:0}.hunt-grid svg{display:block;width:100%;border-radius:12px;color:#111;fill:#111}.hunt-grid figcaption{margin-top:6px;line-height:1.45}</style>
+<style>
+.bt-profile{max-width:760px;margin-inline:auto}
+.bt-profile .bt-banner{width:100%;height:auto;aspect-ratio:600/190;min-height:120px}
+.bt-whale{animation:bt-whale 24s linear infinite}@keyframes bt-whale{from{transform:translateX(-140px)}to{transform:translateX(610px)}}
+@media(max-width:600px){.bt-profile .bt-portrait,.bt-profile .bt-portrait .bt-ring,.bt-profile .bt-portrait .bt-avatar{width:84px}.bt-profile .bt-portrait .bt-avatar{height:84px}.bt-profile .bt-portrait{margin-top:-40px}}
+#daily .cards{grid-template-columns:minmax(0,380px)}
+@media(max-width:700px){
+#home .hero{padding:74px 20px 26px!important;gap:0}
+#home .hero h1{font-size:1.9rem!important;margin:10px 0}
+#home .hero p{font-size:.92rem!important;line-height:1.45!important;margin:0}
+#home .hero .eyebrow{font-size:.6rem;letter-spacing:.1em;padding:5px 10px}
+#home .hero .actions{margin-top:14px;gap:8px}
+#home .hero .actions button{padding:9px 14px;font-size:.85rem}
+.hero>.gv-vitrine .gv-slot{width:46px}.hero>.gv-vitrine .gv-slot.empty{width:38px}
+}
+</style>
+
+<script>
+/* espèce du jour et mises en avant : mêmes cartes que le catalogue mondial, renouvelées chaque jour.
+   Sans connexion, les cartes du catalogue local restent affichées. */
+(function(){
+const rng=text=>{let h=2166136261;for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296;};};
+const get=async url=>{const r=await fetch("https://api.inaturalist.org/v1/"+url);if(!r.ok)throw new Error(r.status);return(await r.json()).results||[];};
+let data=null,busy=false;
+async function load(day){
+  try{const c=JSON.parse(localStorage.getItem("biotrek_jour"));if(c&&c.day===day)return c;}catch(e){}
+  const rand=rng(day),page=1+Math.floor(rand()*10);
+  const pool=(await get(`observations/species_counts?quality_grade=research&photos=true&locale=fr&iconic_taxa=Aves,Mammalia,Reptilia,Amphibia,Actinopterygii,Mollusca,Insecta,Arachnida,Plantae,Fungi&per_page=200&page=${page}`))
+    .map(x=>x.taxon).filter(t=>t&&t.rank==="species"&&t.preferred_common_name&&t.default_photo);
+  const picks=[];while(picks.length<30&&pool.length)picks.push(pool.splice(Math.floor(rand()*pool.length),1)[0]);
+  const details=await get(`taxa/${picks.map(t=>t.id).join(",")}?locale=fr&include=conservation_statuses`);
+  const list=[];
+  for(const t of picks){
+    const d=details.find(x=>x.id===t.id);if(!d||!d.wikipedia_summary)continue;
+    list.push({taxon:{id:t.id,name:t.name,rank:t.rank,preferred_common_name:t.preferred_common_name,iconic_taxon_name:t.iconic_taxon_name,observations_count:t.observations_count,default_photo:t.default_photo},
+      detail:{id:d.id,name:d.name,wikipedia_summary:d.wikipedia_summary,wikipedia_url:d.wikipedia_url,conservation_statuses:(d.conservation_statuses||[]).filter(c=>!c.place)}});
+    if(list.length===7)break;
+  }
+  if(list.length<7)return null;
+  const c={day,list};try{localStorage.setItem("biotrek_jour",JSON.stringify(c));}catch(e){}
+  return c;
+}
+function card(t,index){
+  const name=gbifTaxonName(t),common=gbifVernacularName(t),category=gbifSpeciesCategory(t),details=speciesDetails[name]||{},photo=t.iNaturalistTaxon.default_photo;
+  const title=common||name;
+  return `<article class="species species--${category.variant}" data-jour="${index}" tabindex="0"><div class="species-art">${gbifSpeciesStatusMarkup(t,index,"home")}<span class="species-fallback" aria-hidden="true">${category.icon}</span><img src="${escapeHtml(photo.medium_url)}" alt="${escapeHtml(title)}" title="${escapeHtml(photo.attribution||"iNaturalist")}" loading="lazy" onload="this.parentElement.classList.add('has-image')" onerror="this.remove()"></div>${speciesCardInfoMarkup({group:category.group,type:details.type||category.type,name:title.charAt(0).toUpperCase()+title.slice(1),scientificName:name,habitat:details.habitat,cardFact:details.cardFact,details,summaryId:`homeSpeciesSummary${index}`})}</article>`;
+}
+function paint(){
+  const daily=document.getElementById("daily"),grid=document.getElementById("homeFeaturedGrid");
+  const taxa=data.list.map(({taxon:t})=>{
+    const plant=t.iconic_taxon_name==="Plantae",fungus=t.iconic_taxon_name==="Fungi";
+    return{...t,key:t.id,canonicalName:t.name,scientificName:t.name,rank:"SPECIES",kingdomKey:plant?6:fungus?5:1,kingdom:plant?"Plantae":fungus?"Fungi":"Animalia",class:t.iconic_taxon_name,iNaturalistCommonName:t.preferred_common_name,iNaturalistTaxon:t};
+  });
+  const cards=taxa.map(card);
+  daily.innerHTML=`<div class="sectionhead"><div><h2>Espèce du jour</h2></div></div><div class="cards">${cards[0]}</div>`;
+  grid.innerHTML=cards.slice(1).join("");
+  taxa.forEach((t,i)=>applyGbifSpeciesStatus(t,i,"home",data.list[i].detail));
+  document.querySelectorAll("[data-jour]").forEach(a=>{
+    const open=()=>openGbifTaxon(taxa[+a.dataset.jour]);
+    a.onclick=open;a.onkeydown=e=>{if(e.key==="Enter"&&e.target===a)open();};
+  });
+}
+async function refresh(){
+  const day=new Date().toLocaleDateString("sv-SE"),grid=document.getElementById("homeFeaturedGrid");
+  if(busy||!grid||!document.getElementById("daily"))return;
+  if(data&&data.day===day&&grid.querySelector("[data-jour]"))return;
+  busy=true;
+  try{if(!data||data.day!==day)data=await load(day)||data;if(data)paint();}catch(e){}
+  busy=false;
+}
+refresh();setInterval(refresh,60000);
+})();
+</script>
+<style>
+@media(max-width:700px){
+header{padding-top:10px!important;padding-bottom:8px!important;gap:8px!important}
+header nav{display:flex!important;flex-wrap:nowrap!important;justify-content:space-between;gap:4px!important;width:100%}
+header nav>button{padding:8px 9px!important;font-size:.8rem!important;white-space:nowrap;min-width:0;margin:0!important}
+}
+@media(max-width:359px){header nav>button{padding:7px 5px!important;font-size:.7rem!important}}
+</style>
 </body>
 </html>
