@@ -9028,7 +9028,7 @@ const url=URL.createObjectURL(photo.blob);urls.push(url);const card=document.cre
 card.innerHTML=`<img src="${url}" alt="${escapeHtml(photo.title||photo.place||"Photo de randonnée")}" loading="lazy"><figcaption><strong>${escapeHtml(photo.title||"Sans titre")}</strong>${escapeHtml([photo.place,dateText(photo.date)].filter(Boolean).join(" · "))}<br>${escapeHtml(photo.note)}<div class="row"><button type="button" class="btn small">Partager</button><button type="button" class="reset-map">Télécharger</button><button type="button" class="reset-map">Supprimer</button></div></figcaption>`;
 const [send,save,remove]=card.querySelectorAll("button");
 send.onclick=()=>share(photo,send);save.onclick=()=>download(photo,url);
-remove.onclick=async()=>{if(!confirm("Supprimer cette photo ?"))return;await run("readwrite",s=>s.delete(photo.id));render();};
+remove.onclick=async()=>{if(!confirm("Supprimer cette photo ?"))return;await run("readwrite",s=>s.delete(photo.id));if(photo.sid){try{localStorage.setItem("photo_del_attente",JSON.stringify([...JSON.parse(localStorage.getItem("photo_del_attente")||"[]"),photo.sid]));}catch(e){}}render();};
 return card;}));
 if(!list.length)el("photoGrid").textContent=all.length?"Aucune photo ne correspond.":"Pas encore de photo.";
 }catch(error){console.error(error);status.textContent="Ce navigateur ne permet pas d’enregistrer des photos (navigation privée ?).";}
@@ -9040,6 +9040,36 @@ status.textContent=`${added} photo(s) ajoutée(s).`+(failed?` ${failed} fichier(
 button.disabled=false;if(added)e.target.reset();render();
 };
 el("photoSearch").oninput=render;
+window.BT_PHOTO_SYNC=async(base,uid)=>{
+  const box=base.storage.from("perso"),check=r=>{if(r.error)throw r.error;return r.data;};
+  const wait=()=>JSON.parse(localStorage.getItem("photo_del_attente")||"[]");
+  for(const sid of wait()){
+    check(await box.upload(`${uid}/${sid}.del`,new Blob(["x"]),{upsert:true}));
+    check(await box.remove([`${uid}/${sid}.jpg`,`${uid}/${sid}.json`]));
+    localStorage.setItem("photo_del_attente",JSON.stringify(wait().filter(x=>x!==sid)));
+  }
+  const names=new Set(check(await box.list(uid,{limit:1000})).map(f=>f.name));
+  let changed=false;const local=new Set();
+  for(const photo of await run("readonly",s=>s.getAll())){
+    if(photo.owner&&photo.owner!==uid)continue;
+    if(!photo.sid){photo.sid=crypto.randomUUID();photo.owner=uid;await run("readwrite",s=>s.put(photo));}
+    if(names.has(photo.sid+".del")){await run("readwrite",s=>s.delete(photo.id));changed=true;continue;}
+    local.add(photo.sid);
+    if(!names.has(photo.sid+".json")){
+      const {blob,id,...info}=photo;
+      check(await box.upload(`${uid}/${photo.sid}.jpg`,blob,{upsert:true,contentType:"image/jpeg"}));
+      check(await box.upload(`${uid}/${photo.sid}.json`,new Blob([JSON.stringify(info)],{type:"application/json"}),{upsert:true,contentType:"application/json"}));
+    }
+  }
+  for(const n of names){
+    const sid=n.replace(".json","");
+    if(!n.endsWith(".json")||local.has(sid)||names.has(sid+".del"))continue;
+    const info=JSON.parse(await check(await box.download(`${uid}/${n}`)).text()),blob=check(await box.download(`${uid}/${sid}.jpg`));
+    await run("readwrite",s=>s.add({...info,sid,owner:uid,blob}));changed=true;local.add(sid);
+  }
+  if(changed)render();
+  return local.size;
+};
 const previous=showPage;
 showPage=function(id){previous(id);if(id==="photos")render();};
 })();
@@ -10298,18 +10328,26 @@ const P=(d,f,x="")=>`<path d="${d}" fill="${f}" ${x}/>`,L=(d,c,w,x="")=>`<path d
 const G=(c,x)=>`<g class="${c}">${x}</g>`,T=(x,y,r,h,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${h}</g>`,both=h=>h+`<g transform="scale(-1 1)">${h}</g>`,turn=(n,f)=>many(n,i=>`<g transform="rotate(${i*360/n})">${f(i)}</g>`),C=(x,y,r,f,e="")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
 const leaf="M0 0C4-10 14-10 18-2C12 6 4 6 0 0Z",star="M0-9L2-2L9 0L2 2L0 9L-2 2L-9 0L-2-2Z";
 Object.assign(ART,{
-  feuille:()=>L("M-40 34C-66 0-52-40-18-52M40 34C66 0 52-40 18-52","#2f8f4e",5)+both([[-44,30,200],[-55,6,180],[-55,-20,235],[-40,-43,260],[-20,-53,300]].map(([x,y,r],i)=>T(x,y,r,G("k-pulse",P(leaf,i%2?"#c6f36b":"#48b263")),1.1)).join(""))+circle(50,"#2f8f4e",3),
-  riviere:()=>circle(52,"#1f7ac2",6)+G("k-spin",turn(8,()=>L("M-15-57Q-6-68 4-58Q10-52 16-60","#9fe9ff",4))+T(0,-64,0,P("M-9 0Q0-9 9 0Q0 9-9 0ZM-8 0L-17-7V7Z","#ffb23f")))+G("k-pulse",C(52,38,6,"#cdf4ff")+C(62,20,3.5,"#cdf4ff")+C(-56,30,4.5,"#cdf4ff")),
-  soleil:()=>G("k-spin",turn(12,i=>P(i%2?"M-6-52L0-66L6-52Z":"M-7-52L0-75L7-52Z",i%2?"#ffb21f":"#ffe04a")))+circle(51,"#e88a12",7),
-  sommet:()=>circle(51,"#cfe4f7",5)+P("M-64 62L-36 26L-20 44L2 20L26 46L40 30L66 62Z","#54718f")+P("M-44 36L-36 26L-28 35L-36 33ZM-7 30L2 20L12 31L2 28ZM33 37L40 30L48 40Z","#fff")+G("k-pulse",[[-52,-42],[50,-50],[64,-6],[-66,-4],[0,-66]].map(([x,y])=>T(x,y,0,L("M-6 0H6M-3-5L3 5M3-5L-3 5","#fff",2))).join("")),
+  feuille:()=>L("M-40 34C-66 0-52-40-18-52M40 34C66 0 52-40 18-52","#2f8f4e",5)+both([[-44,30,200],[-55,6,180],[-55,-20,235],[-40,-43,260],[-20,-53,300]].map(([x,y,r],i)=>T(x,y,r,`<g class="a-sway" style="animation-delay:-${i*.3}s">${P(leaf,i%2?"#c6f36b":"#48b263")}</g>`,1.1)).join(""))+circle(50,"#2f8f4e",3),
+  riviere:()=>circle(52,"#1f7ac2",6)+G("k-spin",turn(8,()=>L("M-15-57Q-6-68 4-58Q10-52 16-60","#9fe9ff",4))+T(0,-64,0,P("M-9 0Q0-9 9 0Q0 9-9 0ZM-8 0L-17-7V7Z","#ffb23f")))+G("a-rise",C(52,38,6,"#cdf4ff")+C(62,20,3.5,"#cdf4ff")+C(-56,30,4.5,"#cdf4ff")),
+  soleil:()=>G("k-spin",turn(12,i=>`<g class="a-flick" style="animation-delay:-${i%2*.4}s">${P(i%2?"M-6-52L0-66L6-52Z":"M-7-52L0-75L7-52Z",i%2?"#ffb21f":"#ffe04a")}</g>`))+circle(51,"#e88a12",7),
+  sommet:()=>circle(51,"#cfe4f7",5)+P("M-64 62L-36 26L-20 44L2 20L26 46L40 30L66 62Z","#54718f")+P("M-44 36L-36 26L-28 35L-36 33ZM-7 30L2 20L12 31L2 28ZM33 37L40 30L48 40Z","#fff")+[[-52,-42],[50,-50],[64,-6],[-66,-4],[0,-66]].map(([x,y],i)=>`<g class="a-fall" style="animation-delay:-${i*.6}s">${T(x,y,0,L("M-6 0H6M-3-5L3 5M3-5L-3 5","#7fb8e8",2.5))}</g>`).join(""),
   aurore:()=>G("k-spin",L("M-58-10A59 59 0 0 1 24-54","#4ff0c0",9,'opacity=".85"')+L("M55 22A59 59 0 0 1-14 58","#a56bff",9,'opacity=".85"')+L("M-66 8A67 67 0 0 1-20-64","#ff7ad9",4)+L("M66-12A67 67 0 0 1 36 56","#6fd6ff",4))+circle(50,"#2a1d52",4),
   etoiles:()=>circle(51,"#2a2f7a",7)+T(-44,-40,-30,P("M4-22A22 22 0 1 0 22 8A18 18 0 0 1 4-22Z","#ffe889"))+G("k-pulse",[[48,-40,1.3],[64,-4,.7],[46,44,1],[-52,42,.8],[8,-66,.7]].map(([x,y,z])=>T(x,y,0,P(star,"#fff6c8"),z)).join("")),
-  corail:()=>circle(51,"#ff8f7a",4)+both(L("M-12 60C-40 62-54 46-56 24M-34 56C-34 44-42 40-42 30M-52 42C-62 40-68 30-66 20","#e0466a",7)+C(-56,22,5,"#ffb08a")+C(-42,28,4,"#ffb08a")+C(-66,18,4,"#ffb08a"))+T(46,-46,15,G("k-pulse",P("M-15 2C-15-20 15-20 15 2Z","#d9a6ff")+L("M-9 3Q-13 12-8 20M0 3Q4 14 0 24M9 3Q13 12 8 20","#d9a6ff",2.5))),
-  lave:()=>G("k-pulse",turn(14,i=>T(0,-50,0,P("M-9 0C-12-12 2-14-2-28C12-18 14-8 9 0Z","#e0360f")+P("M-4 0C-5-7 3-9 2-16C8-9 7-4 4 0Z","#ffc22e"),i%3?.75:1)))+circle(50,"#7a1405",6),
-  glacier:()=>circle(51,"#8fe0f5",7)+[-48,-30,-12,8,28,46].map((x,i)=>P(`M${x-6} ${Math.sqrt(2500-x*x).toFixed(0)-4}l6 ${16+i%3*9}l6-${16+i%3*9}Z`,"#d9f7ff",'stroke="#2aa6c9"')).join("")+both(P("M-36-36L-62-66L-44-64L-42-78L-26-48Z","#bfefff",'stroke="#2aa6c9" stroke-width="2"')),
-  or:()=>circle(52,"#c99a2e",7)+both(many(6,i=>`<g transform="rotate(${25+i*24})">`+T(0,58,-20,P(leaf,"#f4d67e",'stroke="#8a6420"'))+`</g>`))+P("M-28-50L-32-74L-14-62L0-80L14-62L32-74L28-50Z","#ffd95c",'stroke="#8a6420" stroke-width="2.5"')+C(0,-60,4,"#e0466a"),
-  suivi:()=>circle(51,"#e0702a",6)+both(P("M-48-18L-58-70L-14-48Z","#e0702a")+P("M-45-28L-51-60L-24-46Z","#fff0dc"))+G("k-pulse",P("M36 46C62 56 80 30 68 6C66 26 52 30 40 26Z","#e0702a")+P("M68 6C76 16 76 28 70 36C72 24 70 16 68 6Z","#fff0dc")),
-  gardien:()=>circle(51,"#14684a",7)+both(L("M-24-46C-44-52-52-66-50-78M-42-57L-60-58M-49-68L-36-76","#d9b25a",5))+T(50,32,18,G("k-pulse",both(P("M0 0C-6-18-22-12-16-2C-13 3-5 2 0 0C-7 4-12 14-4 13C0 12 0 5 0 0Z","#ffcf5c"))))+circle(57,"#f4d67e",1.5,'stroke-dasharray="2 8"')
+  corail:()=>circle(51,"#ff8f7a",4)+G("a-sway",L("M-12 60C-40 62-54 46-56 24M-34 56C-34 44-42 40-42 30M-52 42C-62 40-68 30-66 20","#e0466a",7)+C(-56,22,5,"#ffb08a")+C(-42,28,4,"#ffb08a")+C(-66,18,4,"#ffb08a"))+`<g transform="scale(-1 1)">`+G("a-sway",L("M-12 60C-40 62-54 46-56 24M-34 56C-34 44-42 40-42 30","#e0466a",7))+"</g>"+T(46,-46,15,G("k-pulse",P("M-15 2C-15-20 15-20 15 2Z","#d9a6ff")+L("M-9 3Q-13 12-8 20M0 3Q4 14 0 24M9 3Q13 12 8 20","#d9a6ff",2.5))),
+  lave:()=>G("k-pulse",turn(14,i=>T(0,-50,0,`<g class="a-flick" style="animation-delay:-${i*.13}s">`+P("M-9 0C-12-12 2-14-2-28C12-18 14-8 9 0Z","#e0360f")+P("M-4 0C-5-7 3-9 2-16C8-9 7-4 4 0Z","#ffc22e")+"</g>",i%3?.75:1)))+circle(50,"#7a1405",6),
+  glacier:()=>circle(51,"#8fe0f5",7)+[-48,-30,-12,8,28,46].map((x,i)=>P(`M${x-6} ${Math.sqrt(2500-x*x).toFixed(0)-4}l6 ${16+i%3*9}l6-${16+i%3*9}Z`,"#d9f7ff",'stroke="#2aa6c9"')).join("")+G("a-rise",C(-60,20,3,"#d9f7ff")+C(58,30,4,"#d9f7ff")+C(66,-6,2.5,"#d9f7ff"))+both(P("M-36-36L-62-66L-44-64L-42-78L-26-48Z","#bfefff",'stroke="#2aa6c9" stroke-width="2"')),
+  or:()=>circle(52,"#c99a2e",7)+both(many(6,i=>`<g transform="rotate(${25+i*24})">`+T(0,58,-20,P(leaf,"#f4d67e",'stroke="#8a6420"'))+`</g>`))+G("a-bob",P("M-28-50L-32-74L-14-62L0-80L14-62L32-74L28-50Z","#ffd95c",'stroke="#8a6420" stroke-width="2.5"')+C(0,-60,4,"#e0466a")),
+  suivi:()=>circle(51,"#e0702a",6)+both(P("M-48-18L-58-70L-14-48Z","#e0702a")+P("M-45-28L-51-60L-24-46Z","#fff0dc"))+G("a-wag",P("M36 46C62 56 80 30 68 6C66 26 52 30 40 26Z","#e0702a")+P("M68 6C76 16 76 28 70 36C72 24 70 16 68 6Z","#fff0dc")),
+  randonneur:()=>{
+    const scen=turn(12,i=>`<g transform="translate(0 -56)">${i%3===0?P("M-6 0L0-15L6 0Z","#1f6b45")+P("M-5-6L0-18L5-6Z","#2f8f5a"):i%3===1?P("M-6 0Q-4-7 1-6Q7-5 6 0Z","#9aa3a8"):L("M0 0V-6","#3f8a3f",1.5)+C(0,-7,2.6,i%2?"#ffd23f":"#ff7aa8")}</g>`);
+    const leg=(cl,c)=>`<g transform="translate(0 -68)"><g class="${cl}">${L("M0 0L1 11",c,5)}${P("M-2 9H6Q8 14 3 14H-2Z","#3a2416")}</g></g>`;
+    return circle(52,"#7a5230",9)+circle(56,"#5fae4a",4)+G("a-tread",circle(52,"#e9cf9a",2,'stroke-dasharray="6 10"')+scen)
+      +G("a-step",leg("a-leg b","#2f3e55")+`<rect x="-13" y="-84" width="10" height="17" rx="4" fill="#e0572b"/><rect x="-14" y="-88" width="12" height="6" rx="3" fill="#f4c04e"/>`+leg("a-leg","#41546f")
+      +`<rect x="-5" y="-83" width="11" height="17" rx="5" fill="#1f7a6e"/>`+C(2,-89,6.5,"#f1c49b")+P("M-7-92H12L8-94Q7-101 2-101Q-4-101-3-94Z","#8a5a2b")+C(5,-89,1,"#222")
+      +L("M1-79L8-73L12-75","#1f7a6e",3.5)+L("M13-80L17-57","#8a5a2b",2.5));
+  },
+  gardien:()=>circle(51,"#14684a",7)+both(L("M-24-46C-44-52-52-66-50-78M-42-57L-60-58M-49-68L-36-76","#d9b25a",5))+T(50,32,18,G("a-flap",both(P("M0 0C-6-18-22-12-16-2C-13 3-5 2 0 0C-7 4-12 14-4 13C0 12 0 5 0 0Z","#ffcf5c"))))+circle(57,"#f4d67e",1.5,'stroke-dasharray="2 8"')
 });
 })();
 const sceneOf=p=>{
@@ -11403,11 +11441,12 @@ info.className="maphint";info.setAttribute("role","status");document.querySelect
 let on=false,layer,timer,ctl;
 async function load(){
   if(!on)return;ctl?.abort();layer.clearLayers();
-  if(leafletMap.getZoom()<8){info.textContent="Zoome davantage pour voir les zones de chasse.";return;}
+  if(leafletMap.getZoom()<7){info.textContent="Zoome davantage pour voir les zones de chasse.";return;}
   const c=ctl=new AbortController(),b=leafletMap.getBounds(),box=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(v=>v.toFixed(4)).join(",");
   info.textContent="Recherche des zones de chasse…";
   try{
-    const q=`[out:json][timeout:30];(wr["boundary"="hunting"](${box});wr["leisure"="hunting_ground"](${box});wr["landuse"="hunting"](${box}););out geom 300;`;
+    const tags=['["boundary"="hunting"]','["leisure"="hunting_ground"]','["landuse"="hunting"]','["hunting"~"^(yes|permissive|permit)$"]["boundary"]','["protection_object"~"hunting"]','["boundary"="protected_area"]["protect_title"~"Wildlife Management|Game |Hunting",i]','["boundary"="protected_area"]["name"~"Wildlife Management Area|Game Management|Game Lands|Hunting (Area|Block|Unit|Zone)|Coto de caza|Jagdgebiet",i]'];
+    const q=`[out:json][timeout:40];(${tags.map(t=>`wr${t}(${box});`).join("")});out geom 300;`;
     const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:q}),signal:c.signal});
     if(!r.ok)throw 0;const {elements}=await r.json();if(c!==ctl||!on)return;
     const same=(p,q)=>p[0]===q[0]&&p[1]===q[1];let n=0;
@@ -11470,7 +11509,10 @@ async function sync(){
       }
       if(push){const up=await a.db.from("user_sync").upsert({user_id:a.user.id,data:next});if(up.error)throw up.error;}
       localStorage.setItem(SNAPK,JSON.stringify({uid:a.user.id,data:next}));
-      say("✅ Synchronisé à "+new Date().toLocaleTimeString("fr-FR"));
+      let photos="";
+      try{photos=` · ${await window.BT_PHOTO_SYNC(a.db,a.user.id)} photo(s)`;}
+      catch(e){photos=/bucket/i.test(e?.message||"")?" · ❌ photos : exécute photos.sql dans Supabase.":" · ❌ photos : "+(e?.message||e);}
+      say("✅ Synchronisé à "+new Date().toLocaleTimeString("fr-FR")+photos);
       if(reload&&!document.activeElement?.matches("input,textarea,select"))location.reload();
     }
   }catch(e){
@@ -11481,5 +11523,18 @@ async function sync(){
 setTimeout(sync,2500);setInterval(sync,15000);document.addEventListener("visibilitychange",sync);
 })();
 </script>
+<style>
+.a-sway{animation:a-sway 1.6s ease-in-out infinite alternate}@keyframes a-sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.a-flick{animation:a-flick .5s ease-in-out infinite alternate}@keyframes a-flick{to{transform:scale(.82,1.2);opacity:.8}}
+.a-rise{animation:a-rise 2.2s ease-in infinite}@keyframes a-rise{from{transform:translateY(10px);opacity:1}to{transform:translateY(-30px);opacity:0}}
+.a-fall{animation:a-fall 2.8s linear infinite}@keyframes a-fall{from{transform:translateY(-10px);opacity:1}to{transform:translateY(22px);opacity:0}}
+.a-bob{animation:a-bob 1.4s ease-in-out infinite}@keyframes a-bob{50%{transform:translateY(-6px)}}
+.a-wag{animation:a-wag .9s ease-in-out infinite alternate;transform-origin:40px 40px}@keyframes a-wag{from{transform:rotate(-14deg)}to{transform:rotate(12deg)}}
+.a-flap{animation:a-flap .4s ease-in-out infinite alternate}@keyframes a-flap{to{transform:scaleX(.35)}}
+.a-tread{animation:a-tread 9s linear infinite}@keyframes a-tread{to{transform:rotate(-360deg)}}
+.a-step{animation:a-step .4s ease-in-out infinite alternate}@keyframes a-step{to{transform:translateY(-1.8px)}}
+.a-leg{animation:a-leg .8s ease-in-out infinite alternate}.a-leg.b{animation-direction:alternate-reverse}@keyframes a-leg{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+@media(prefers-reduced-motion:reduce){.bt-ring svg [class^="a-"]{animation:none}}
+</style>
 </body>
 </html>
