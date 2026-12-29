@@ -135,7 +135,8 @@ body.bt-motion-reduce .bt-banner::after{display:none}
 .egg-owl{position:fixed;left:-90px;top:25vh;font-size:4rem;z-index:9999;pointer-events:none;animation:egg-owl 4s ease-in-out both}
 @keyframes egg-owl{35%{transform:translate(45vw,30px)}55%{transform:translate(50vw,0)}100%{transform:translate(115vw,-20vh)}}
 </style>
-  </head>
+  <style>.bt-avatar.fr-renard{--a:#f0a04b;--b:#c8662b}</style>
+</head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W7NFLN7D"></script>
@@ -10091,6 +10092,20 @@ const ART={
   unique:()=>circle(54,"#2f5d3a",5)+`<g class="k-spin">${circle(54,"#b9e769",2,'class="k-dash"')}</g>`+[1,-1].map(m=>`<g transform="scale(${m} 1)"><g class="k-pulse"><path d="M16-51C30-62 30-72 27-86M26-64C38-66 46-72 48-82M29-74L18-82M39-68L53-68" fill="none" stroke="#8a5a2b" stroke-width="4.5" stroke-linecap="round"/></g>${[[27,-86],[48,-82],[18,-82],[53,-68]].map((q,i)=>`<circle class="k-twinkle" ${dl(i*.4)} cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#d9ff8f" stroke="#5f9e2f"/>`).join("")}</g>`).join("")+`<g class="k-spin">${turn(6,i=>`<circle class="k-twinkle" ${dl(i*.3)} cy="-61" r="2.6" fill="#fff27a" stroke="#c9a400"/>`)}</g>`+star(0,-60,1.1,"#eaffb0",0)
 };
 ART.gardien=()=>circle(54,"#14362a",7)+circle(59,"#e9d9a8",2)+`<g class="k-spin">${turn(12,i=>i%3?leaf(i%2?"#6fbf73":"#a8e063",i):star(0,-63,.9,"#ffe9a8",i*.2))}</g><g class="k-back">${circle(54,"#8fd19e",2,'class="k-dash"')}</g>`;
+// badge secret : renard endormi (débloqué par l'hommage, jamais listé)
+const foxWon=()=>{try{return localStorage.getItem("biotrek_renard")==="1";}catch(e){return false;}};
+NAMES.renard="Renard endormi";RARITY.renard="legendaire";
+ART.renard=()=>`<g class="k-pulse" style="animation-duration:4s">
+<path d="M50-25C66 4 57 42 26 54C3 63-24 59-42 41" fill="none" stroke="#b9541f" stroke-width="15" stroke-linecap="round"/>
+<path d="M54 2C72 36 44 70 6 69C-12 69-24 63-31 54" fill="none" stroke="#e07a2f" stroke-width="11" stroke-linecap="round"/>
+<path d="M-13 67Q-27 63-33 53" fill="none" stroke="#fff1d6" stroke-width="10" stroke-linecap="round"/>
+<g transform="translate(-48 35) rotate(38)">
+<path d="M-15-7L-19-27L-3-14ZM3-14L19-27L15-7Z" fill="#d96d27" stroke="#5a2a12" stroke-width="2" stroke-linejoin="round"/>
+<path d="M-18-6Q0-21 18-6Q14 9 0 19Q-14 9-18-6Z" fill="#e8843a"/>
+<path d="M-15 1Q-6 1 0 8Q6 1 15 1Q9 13 0 19Q-9 13-15 1Z" fill="#fff1d6"/>
+<path d="M-11-5Q-7-1-3-5M3-5Q7-1 11-5" fill="none" stroke="#2b1408" stroke-width="2" stroke-linecap="round"/>
+<circle cy="18" r="3" fill="#2b1408"/></g></g>
+${[0,1,2].map(i=>`<text x="${38+i*9}" y="${-46-i*10}" font-size="${11+i*3}" font-weight="700" font-family="Georgia,serif" fill="#f4d67e" class="k-twinkle" ${dl(i*.5)}>z</text>`).join("")}`;
 window.BT_ART=ART;
 window.BT_NAMES=NAMES;window.BT_RARITY=RARITY;window.BT_RLABEL=RLABEL;window.BT_IS_OWNER=id=>isOwner(id===undefined?user?.id:id);
 window.BT_DB=async()=>(await connect())?{db,user}:null;
@@ -10106,7 +10121,7 @@ const isOwner=id=>Boolean(id)&&(cfg.OWNER_ID?id===cfg.OWNER_ID:(isMod&&id===user
 const followedNames=()=>{try{return new Set(JSON.parse(localStorage.getItem("biotrek_following_v1")||"[]"));}catch(e){return new Set();}};
 const ownerPick=()=>{try{return localStorage.getItem("biotrek_owner_frame")||"";}catch(e){return "";}};
 const ownerFx=()=>{try{return localStorage.getItem("biotrek_owner_effect")||"";}catch(e){return "";}};
-const frameOf=p=>{if(p?.frame==="none")return "";if(p?.username&&followedNames().has(p.username)&&!isOwner(p?.id))return "suivi";const pick=isOwner(p?.id)?ownerPick():(ownerPick()==="randonneur"?"randonneur":"");if(pick&&ART[pick])return pick;return p?.frame&&p.frame!=="unique"&&ART[p.frame]?p.frame:(p?.frame==="unique"||isOwner(p?.id)?"unique":"");};
+const frameOf=p=>{if(user&&p?.id===user.id&&foxWon()&&ownerPick()==="renard")return "renard";if(p?.frame==="none")return "";if(p?.username&&followedNames().has(p.username)&&!isOwner(p?.id))return "suivi";const pick=isOwner(p?.id)?ownerPick():(ownerPick()==="randonneur"?"randonneur":"");if(pick&&ART[pick])return pick;return p?.frame&&p.frame!=="unique"&&ART[p.frame]?p.frame:(p?.frame==="unique"||isOwner(p?.id)?"unique":"");};
 const avatar=p=>{const f=frameOf(p),c=f?` fr-${f}`:"";return ring(f,p?.avatar_path?`<img class="bt-avatar${c}" src="${esc(imageUrl(p.avatar_path))}" alt="">`:`<span class="bt-avatar${c}" aria-hidden="true">${esc((p?.username||"?")[0].toUpperCase())}</span>`);};
 /* ----- saisons (dates astronomiques, hémisphère nord ou sud selon le fuseau) ----- */
 function season(){
@@ -10223,7 +10238,7 @@ async function renderProfile(){
   <label>Bio (300 caractères)<textarea class="field" name="bio" maxlength="300">${esc(profile.bio)}</textarea></label>
   <label>Photo de profil<input class="field" type="file" name="avatar" accept="image/*"></label>
   <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
-  <label>Contour<select class="field" name="frame"><option value="unique"${!(isOwner(user.id)?ownerPick():profile.frame)?" selected":""}>${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${isOwner(user.id)?`<option value="none"${profile.frame==="none"?" selected":""}>Aucun contour</option>`:""}${(isOwner(user.id)?Object.keys(NAMES).filter(k=>ART[k]&&!EFFECTS[k]&&k!=="unique"):[...owned,...(ART.randonneur?["randonneur"]:[])]).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerPick():profile.frame)===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
+  <label>Contour<select class="field" name="frame"><option value="unique"${!(isOwner(user.id)?ownerPick():profile.frame)?" selected":""}>${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${isOwner(user.id)?`<option value="none"${profile.frame==="none"?" selected":""}>Aucun contour</option>`:""}${(isOwner(user.id)?Object.keys(NAMES).filter(k=>ART[k]&&!EFFECTS[k]&&k!=="unique"):[...owned,...(ART.randonneur?["randonneur"]:[])]).filter(k=>k!=="renard").concat(foxWon()?["renard"]:[]).map(f=>`<option value="${f}"${(isOwner(user.id)||ownerPick()==="renard"?ownerPick():profile.frame)===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <label>Effet de bannière<select class="field" name="effect"><option value="">❄️ Neige et décor de saison</option>${(isOwner(user.id)?Object.keys(EFFECTS):effects).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerFx():profile.effect)===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
   <div class="panel extra bt-gallery"><button type="button" class="reset-map bt-likedbtn" aria-pressed="false">❤️ Voir les photos que j’aime</button><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
@@ -10254,6 +10269,8 @@ async function renderProfile(){
     e.preventDefault();const button=form.querySelector("button");button.disabled=true;status.textContent="Enregistrement…";
     try{
       const change={username:form.username.value,bio:form.bio.value.trim(),frame:form.frame.value||null,effect:form.effect.value||null},old=[];
+      // contour secret : gardé sur l'appareil, le serveur ne le connaît pas
+      if(!isOwner(user.id)){try{if(change.frame==="renard"){localStorage.setItem("biotrek_owner_frame","renard");change.frame=null;}else if(ownerPick()==="renard")localStorage.removeItem("biotrek_owner_frame");}catch(e){}}
       // si le fondateur choisit un contour/effet qu'il n'a pas débloqué, on ne l'envoie pas à la base
       // (un trigger serveur le refuserait) : on le garde en local.
       if(isOwner(user.id)||change.frame==="randonneur"){
@@ -11675,35 +11692,27 @@ function tick(){
 tick();setInterval(tick,1000);
 })();
 </script>
-<!-- Easter egg : hommage à Dan Field, sur le nom du renard roux -->
-<style>
-.df-name{cursor:help;width:fit-content}
-#dfPage{position:fixed;inset:0;z-index:20000;overflow-y:auto;background:linear-gradient(#050d14,#0c2219 60%,#14362a);color:#f4ecd4;font-family:Palatino,"Palatino Linotype",Georgia,serif;text-align:center;opacity:0;transition:opacity 1.2s}
-#dfPage.on{opacity:1}
-#dfPage .sky i{position:fixed;width:4px;height:4px;border-radius:50%;background:#f0e2b8;box-shadow:0 0 10px 3px #f0bd6599;animation:df-glow 6s ease-in-out infinite;pointer-events:none}
-@keyframes df-glow{0%,100%{opacity:.15;transform:none}50%{opacity:1;transform:translate(14px,-30px)}}
-#dfPage article{position:relative;max-width:38rem;margin:0 auto;padding:64px 24px 80px;line-height:1.75;font-size:1.1rem}
-#dfPage article>*{animation:df-in 1.6s ease both;animation-delay:var(--d,0s)}
-@keyframes df-in{from{opacity:0;transform:translateY(14px)}}
-#dfPage .fox{font-size:5rem;line-height:1.2;filter:drop-shadow(0 0 24px #f0a04bcc)}
-#dfPage h2{font-size:clamp(2.6rem,9vw,4.4rem);margin:8px 0;color:#f4d67e;line-height:1.1}
-#dfPage .date{font-style:italic;color:#d8cda9;margin:0 0 32px}
-#dfPage hr{border:0;height:1px;background:linear-gradient(90deg,transparent,#e9d9a8,transparent);margin:32px 0}
-#dfPage .bye{font-size:1.5rem;color:#f4d67e;margin-top:32px}
-#dfPage button{position:fixed;top:14px;right:14px;z-index:2;background:#14362a;color:#f4ecd4;border:1px solid #e9d9a8;border-radius:99px;padding:8px 16px;font:inherit;font-size:.95rem;cursor:pointer;animation:none}
-@media(prefers-reduced-motion:reduce){#dfPage,#dfPage *{animation:none!important;transition:none!important}}
-</style>
 <script>
+/* Easter egg BioTrek : hommage à Dan Field */
 (()=>{
+const FOREST="<svg class=\"forest\" viewBox=\"0 0 1200 600\" preserveAspectRatio=\"xMidYMax slice\" aria-hidden=\"true\"><symbol id=\"df-fox\" viewBox=\"0 0 120 110\" overflow=\"visible\"><g class=\"df-tail\"><path class=\"f\" d=\"M46 98C14 108-2 82 10 58c4 20 18 28 40 24z\"/><path class=\"w\" d=\"M10 58c-6 12-6 23 0 31 6-6 8-16 0-31z\"/></g><g class=\"df-body\"><path class=\"f\" d=\"M40 104C36 76 48 58 66 46l20 4c6 20 2 40 2 54z\"/></g><g class=\"df-head\"><path class=\"f\" d=\"M62 30L64 4l16 16 10-1 14-17 2 28 12 18-22 8c-14 2-30-10-34-26z\"/><path class=\"w\" d=\"M80 48l38 0-22 8zM74 58c10 4 14 14 10 34-8-8-14-22-10-34z\"/><circle cx=\"90\" cy=\"36\" r=\"2.6\" class=\"e df-eye\"/><circle cx=\"117\" cy=\"48\" r=\"3\" class=\"e df-eye\"/></g></symbol><circle cx=\"960\" cy=\"110\" r=\"52\" fill=\"#f0e2b8\" opacity=\".8\"/><path fill=\"#123226\" d=\"M2 301L22 358L11 358L32 409L19 409L43 462L-39 462L-15 409L-28 409L-7 358L-18 358ZM82 237L110 316L95 316L123 386L105 386L138 458L26 458L59 386L41 386L69 316L54 316ZM135 311L154 365L144 365L163 413L151 413L173 462L97 462L119 413L107 413L126 365L116 365ZM241 308L261 363L250 363L270 412L257 412L280 462L202 462L225 412L212 412L232 363L221 363ZM305 246L332 322L317 322L344 389L327 389L359 459L251 459L283 389L266 389L293 322L278 322ZM360 256L386 329L372 329L398 393L381 393L412 459L308 459L339 393L322 393L348 329L334 329ZM445 316L464 368L453 368L472 415L460 415L482 462L408 462L430 415L418 415L437 368L426 368ZM512 265L537 335L523 335L548 396L532 396L562 460L462 460L492 396L476 396L501 335L487 335ZM608 312L627 366L617 366L636 413L624 413L646 462L570 462L592 413L580 413L599 366L589 366ZM672 309L691 364L681 364L700 412L688 412L711 462L633 462L656 412L644 412L663 364L653 364ZM767 266L792 335L778 335L803 397L787 397L816 460L718 460L747 397L731 397L756 335L742 335ZM810 215L841 302L824 302L855 378L835 378L872 457L748 457L785 378L765 378L796 302L779 302ZM918 305L938 361L927 361L947 411L934 411L958 462L878 462L902 411L889 411L909 361L898 361ZM971 240L999 318L984 318L1011 387L994 387L1027 458L915 458L948 387L931 387L958 318L943 318ZM1035 247L1062 323L1047 323L1074 390L1057 390L1089 459L981 459L1013 390L996 390L1023 323L1008 323ZM1132 314L1151 367L1141 367L1159 414L1147 414L1170 462L1094 462L1117 414L1105 414L1123 367L1113 367ZM1196 315L1215 368L1205 368L1223 414L1211 414L1234 462L1158 462L1181 414L1169 414L1187 368L1177 368ZM0 458H1200V600H0Z\"/><path fill=\"#0b241a\" d=\"M17 326L43 399L29 399L55 463L38 463L69 529L-35 529L-4 463L-21 463L5 399L-9 399ZM100 253L135 351L116 351L151 437L128 437L169 526L31 526L72 437L49 437L84 351L65 351ZM191 222L229 330L208 330L247 426L222 426L268 524L114 524L160 426L135 426L174 330L153 330ZM289 214L328 325L307 325L346 423L321 423L368 524L210 524L257 423L232 423L271 325L250 325ZM401 217L440 327L419 327L458 424L433 424L479 524L323 524L369 424L344 424L383 327L362 327ZM493 334L518 404L504 404L529 466L513 466L543 530L443 530L473 466L457 466L482 404L468 404ZM618 312L646 390L631 390L658 458L641 458L673 529L563 529L595 458L578 458L605 390L590 390ZM705 336L730 405L716 405L741 467L725 467L754 530L656 530L685 467L669 467L694 405L680 405ZM817 344L841 411L828 411L851 469L836 469L864 530L770 530L798 469L783 469L806 411L793 411ZM918 345L942 411L929 411L952 470L937 470L965 530L871 530L899 470L884 470L907 411L894 411ZM995 233L1032 337L1012 337L1049 429L1025 429L1069 525L921 525L965 429L941 429L978 337L958 337ZM1116 251L1151 349L1132 349L1167 436L1145 436L1186 526L1046 526L1087 436L1065 436L1100 349L1081 349ZM1202 241L1238 343L1218 343L1255 432L1232 432L1274 525L1130 525L1172 432L1149 432L1186 343L1166 343ZM0 528H1200V600H0Z\"/><g class=\"ghost\"><g class=\"float\"><use class=\"spirit\" href=\"#df-fox\" x=\"0\" y=\"390\" width=\"150\" height=\"138\"/></g></g><path fill=\"#06150f\" d=\"M0 545Q300 510 600 545T1200 530V600H0Z\"/><use class=\"\" href=\"#df-fox\" style=\"--del:-0.6s\" x=\"60\" y=\"465\" width=\"120\" height=\"110\"/><use class=\"\" href=\"#df-fox\" style=\"--del:-2.3s\" x=\"1020\" y=\"455\" width=\"130\" height=\"119\" transform=\"translate(2170 0) scale(-1 1)\"/><use class=\"\" href=\"#df-fox\" style=\"--del:-4.0s\" x=\"900\" y=\"510\" width=\"75\" height=\"69\" transform=\"translate(1875 0) scale(-1 1)\"/></svg>";
+document.head.insertAdjacentHTML("beforeend","<style>\n.df-name{cursor:help;width:fit-content}\n#dfPage{position:fixed;inset:0;z-index:20000;overflow-y:auto;background:linear-gradient(#050d14,#0c2219 60%,#14362a);color:#f4ecd4;font-family:Palatino,\"Palatino Linotype\",Georgia,serif;text-align:center;opacity:0;transition:opacity 1.2s}\n#dfPage.on{opacity:1}\n#dfPage .sky i{position:fixed;width:4px;height:4px;border-radius:50%;background:#f0e2b8;box-shadow:0 0 10px 3px #f0bd6599;animation:df-glow 6s ease-in-out infinite;pointer-events:none}\n@keyframes df-glow{0%,100%{opacity:.15;transform:none}50%{opacity:1;transform:translate(14px,-30px)}}\n#dfPage article{position:relative;max-width:38rem;margin:0 auto;padding:64px 24px 80px;line-height:1.75;font-size:1.1rem}\n#dfPage article>*{animation:df-in 1.6s ease both;animation-delay:var(--d,0s)}\n@keyframes df-in{from{opacity:0;transform:translateY(14px)}}\n#dfPage .fox{font-size:5rem;line-height:1.2;filter:drop-shadow(0 0 24px #f0a04bcc)}\n#dfPage h2{font-size:clamp(2.6rem,9vw,4.4rem);margin:8px 0;color:#f4d67e;line-height:1.1}\n#dfPage .date{font-style:italic;color:#d8cda9;margin:0 0 32px}\n#dfPage hr{border:0;height:1px;background:linear-gradient(90deg,transparent,#e9d9a8,transparent);margin:32px 0}\n#dfPage .bye{font-size:1.5rem;color:#f4d67e;margin-top:32px}\n#dfPage button{position:fixed;top:14px;right:14px;z-index:2;background:#14362a;color:#f4ecd4;border:1px solid #e9d9a8;border-radius:99px;padding:8px 16px;font:inherit;font-size:.95rem;cursor:pointer;animation:none}\n@media(prefers-reduced-motion:reduce){#dfPage,#dfPage *{animation:none!important;transition:none!important}}\n#dfPage .forest{position:fixed;left:0;bottom:0;width:100%;height:100%;pointer-events:none}\n#df-fox .f{fill:var(--fur,#c8662b)}#df-fox .w{fill:var(--tip,#f4ecd4)}#df-fox .e{fill:var(--eye,#10160f)}\n#dfPage .spirit{--fur:#bfeaff;--tip:#fff;--eye:#2d6f8f;opacity:.75;filter:drop-shadow(0 0 14px #9fe3ff)}\n#dfPage .ghost{animation:df-walk 28s linear infinite}\n@keyframes df-walk{from{transform:translateX(-170px)}to{transform:translateX(1220px)}}\n#dfPage .float{animation:df-float 3.5s ease-in-out infinite}\n@keyframes df-float{50%{transform:translateY(-22px);opacity:.45}}\n#dfPage article{z-index:1;text-shadow:0 1px 3px #000,0 0 12px #000;background:radial-gradient(closest-side,#06150fcc,#06150f00)}\n@media(prefers-reduced-motion:reduce){#dfPage .ghost{transform:translateX(250px)}}\n.df-tail,.df-head,.df-body,.df-eye{animation-delay:var(--del,0s);animation-iteration-count:infinite;animation-timing-function:ease-in-out}\n.df-tail{transform-origin:44px 96px;animation-name:df-tail;animation-duration:3s}\n.df-head{transform-origin:74px 52px;animation-name:df-head;animation-duration:7s}\n.df-body{transform-origin:60px 104px;animation-name:df-breathe;animation-duration:4s}\n.df-eye{transform-box:fill-box;transform-origin:center;animation-name:df-blink;animation-duration:5s}\n@keyframes df-tail{50%{transform:rotate(16deg)}}\n@keyframes df-head{0%,35%,100%{transform:none}45%,60%{transform:rotate(-10deg)}75%{transform:rotate(6deg)}}\n@keyframes df-breathe{50%{transform:scale(1.02,1.04)}}\n@keyframes df-blink{0%,92%,100%{transform:none}96%{transform:scaleY(.1)}}\n#dfPage .ghost{animation:none;transform:translateX(230px)}\n@media(max-aspect-ratio:1/1){#dfPage .ghost{transform:translateX(470px)}}\n@media(prefers-reduced-motion:reduce){.df-tail,.df-head,.df-body,.df-eye{animation:none}}\n</style>");
+
 const isFox=el=>el&&el.textContent.trim()==="Renard roux";
 function mark(){document.querySelectorAll(".species h3").forEach(h=>{if(isFox(h)&&!h.classList.contains("df-name")){h.classList.add("df-name");h.tabIndex=0;}});}
 new MutationObserver(mark).observe(document.body,{childList:true,subtree:true});mark();
+function reward(){
+  try{if(localStorage.getItem("biotrek_renard"))return;localStorage.setItem("biotrek_renard","1");}catch(e){return;}
+  const n=document.createElement("div");n.className="gv-alert";n.setAttribute("role","status");n.style.zIndex=20001;
+  n.innerHTML='<div class="gv-alert-art"><span>🦊</span></div><div><b>Badge secret légendaire</b><span>Renard endormi, en souvenir du Renardeau. Son contour t’attend dans « Modifier mon profil » (recharge la page).</span></div><button type="button" class="gv-x" aria-label="Fermer">×</button>';
+  n.querySelector("button").onclick=()=>n.remove();document.body.append(n);setTimeout(()=>n.remove(),12000);
+}
 function open(from){
   if(document.getElementById("dfPage"))return;
   const page=document.createElement("div");page.id="dfPage";
   page.setAttribute("role","dialog");page.setAttribute("aria-modal","true");page.setAttribute("aria-label","Hommage à Dan Field");
   const stars=Array.from({length:35},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:-${Math.random()*6}s"></i>`).join("");
-  page.innerHTML=`<div class="sky" aria-hidden="true">${stars}</div><button type="button">Retour au sentier</button>
+  page.innerHTML=`${FOREST}<div class="sky" aria-hidden="true">${stars}</div><button type="button">Retour au sentier</button>
   <article>
    <div class="fox" aria-hidden="true">🦊</div>
    <h2>Dan Field</h2>
@@ -11715,7 +11724,7 @@ function open(from){
    <p style="--d:3s">Comme un renard à la lisière du bois, tu nous as appris à rester curieux et à regarder là où personne ne regardait.</p>
    <p class="bye" style="--d:4s">Merci pour les découvertes et pour les sourires.<br>Adieu, Dan. Bonne route, Renardeau.</p>
   </article>`;
-  const close=()=>{page.remove();document.body.style.overflow="";document.removeEventListener("keydown",esc,true);from.focus();};
+  const close=()=>{page.remove();document.body.style.overflow="";document.removeEventListener("keydown",esc,true);from.focus();reward();};
   const esc=e=>{if(e.key==="Escape"){e.stopPropagation();close();}};
   page.querySelector("button").onclick=close;
   document.addEventListener("keydown",esc,true);
