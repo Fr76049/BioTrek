@@ -10293,12 +10293,25 @@ Object.assign(SCENES,{
 SCENES.fx_feu=()=>svg(ciel("#101a3d","#4a2f5c","d1")+etoiles(34)+many(4,i=>sapin(20+i*38,110-i*14,"#0b1f1a",i))+many(4,i=>sapin(470+i*42,70+i*13,"#0b1f1a",i))+`<path d="M0 160Q300 135 600 160V190H0Z" fill="#14261d"/><path d="M150 156L195 82L240 156Z" fill="#e2953f"/><path d="M195 82L178 156H212Z" fill="#4f2a12"/><circle class="sc-glow" cx="405" cy="135" r="48" fill="#ff8c2e" opacity=".35"/><path class="sc-flame" d="M405 98Q434 132 418 150H392Q380 128 405 98Z" fill="#ff6a1a"/><path class="sc-flame" d="M406 118Q420 137 413 150H398Q393 136 406 118Z" fill="#ffd23f"/><path d="M382 148L428 158M428 148L382 158" stroke="#6b3f1f" stroke-width="7" stroke-linecap="round"/>`+many(10,i=>`<circle class="sc-spark" style="animation-delay:-${i*.3}s" cx="${393+i*3}" cy="105" r="2" fill="#ffd23f"/>`));
 SCENES.fx_rando=()=>svg(ciel("#6fb7ee","#ffd9a8","d2")+`<circle class="sc-glow" cx="410" cy="52" r="24" fill="#ffd15c"/><path d="M0 140L110 55L190 118L260 62L350 125L470 40L600 130V190H0Z" fill="#6f86a8"/><path d="M448 56L470 40L494 57L478 54L468 63Z" fill="#fff"/><path d="M0 118Q150 100 300 114T600 108V190H0Z" fill="#3f8a55"/><path d="M0 150Q200 128 400 152T600 146V190H0Z" fill="#28603d"/><g class="sc-walk"><g transform="translate(0 74)" stroke="#23160d" stroke-width="4" stroke-linecap="round" fill="none"><circle cx="2" cy="0" r="6" fill="#23160d"/><rect x="-11" y="7" width="9" height="15" rx="3" fill="#e0572b" stroke="none"/><path d="M0 8V24"/><path class="sc-leg" d="M0 24L-7 39"/><path class="sc-leg b" d="M0 24L7 39"/><path d="M0 12L10 19M10 17L15 39" stroke-width="2.5"/></g></g>`);
 ["fx_neige","fx_lucioles","fx_papillons","fx_etoiles"].forEach(k=>EFFECTS[k][1]="");
-const leafP="M0 0C6-12 18-10 22-2C14 8 4 8 0 0Z",starP="M10-11Q12-2 21 0Q12 2 10 11Q8 2-1 0Q8-2 10-11Z",flameP="M2 8C-4-4 10-6 8-18C22-6 22 8 10 10Z",gemP="M0 0L8-16L18-4L10 8Z",dropP="M10-14C16-4 22 2 16 8C10 14 0 8 4 0Z";
-const DECOR={feuille:["#2f8f4e","#c6f36b",leafP],riviere:["#1f7ac2","#9fe9ff",dropP],soleil:["#e88a12","#ffe46b",flameP],sommet:["#5d7fa6","#ffffff",gemP],aurore:["#7a3fe0","#4ff0c0",starP],etoiles:["#2a2f7a","#ffe889",starP],corail:["#d94a6a","#ffb08a",leafP],lave:["#b3200f","#ffb02e",flameP],glacier:["#2aa6c9","#e6fbff",gemP],or:["#a8761d","#ffe9a0",leafP],suivi:["#b83f22","#ffd9a8",starP],gardien:["#14684a","#f4d67e",leafP]};
-Object.entries(DECOR).forEach(([k,[a,b,d]])=>{
-  const bouquet=r=>`<g transform="rotate(${r}) translate(0 52)">${[-55,-20,15,50,85].map((x,i)=>`<path transform="rotate(${x*.7}) translate(-8 ${i%2*4}) rotate(${x}) scale(${1.5-i%2*.35})" d="${d}" fill="${i%2?b:a}" stroke="${i%2?a:b}" stroke-width="1.5"/>`).join("")}</g>`;
-  ART[k]=()=>`<circle r="53" fill="none" stroke="${a}" stroke-width="12" opacity=".35"/>${circle(52,a,6)}<g class="k-spin">${circle(52,b,4,'stroke-dasharray="60 48 14 41" stroke-linecap="round"')}</g>${bouquet(40)}${bouquet(222)}<g class="k-spin">${[0,130,250].map(x=>`<circle transform="rotate(${x})" cy="-64" r="3" fill="${b}"/>`).join("")}</g>`;
+(()=>{
+const P=(d,f,x="")=>`<path d="${d}" fill="${f}" ${x}/>`,L=(d,c,w,x="")=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${x}/>`;
+const G=(c,x)=>`<g class="${c}">${x}</g>`,T=(x,y,r,h,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${h}</g>`,both=h=>h+`<g transform="scale(-1 1)">${h}</g>`,turn=(n,f)=>many(n,i=>`<g transform="rotate(${i*360/n})">${f(i)}</g>`),C=(x,y,r,f,e="")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+const leaf="M0 0C4-10 14-10 18-2C12 6 4 6 0 0Z",star="M0-9L2-2L9 0L2 2L0 9L-2 2L-9 0L-2-2Z";
+Object.assign(ART,{
+  feuille:()=>L("M-40 34C-66 0-52-40-18-52M40 34C66 0 52-40 18-52","#2f8f4e",5)+both([[-44,30,200],[-55,6,180],[-55,-20,235],[-40,-43,260],[-20,-53,300]].map(([x,y,r],i)=>T(x,y,r,G("k-pulse",P(leaf,i%2?"#c6f36b":"#48b263")),1.1)).join(""))+circle(50,"#2f8f4e",3),
+  riviere:()=>circle(52,"#1f7ac2",6)+G("k-spin",turn(8,()=>L("M-15-57Q-6-68 4-58Q10-52 16-60","#9fe9ff",4))+T(0,-64,0,P("M-9 0Q0-9 9 0Q0 9-9 0ZM-8 0L-17-7V7Z","#ffb23f")))+G("k-pulse",C(52,38,6,"#cdf4ff")+C(62,20,3.5,"#cdf4ff")+C(-56,30,4.5,"#cdf4ff")),
+  soleil:()=>G("k-spin",turn(12,i=>P(i%2?"M-6-52L0-66L6-52Z":"M-7-52L0-75L7-52Z",i%2?"#ffb21f":"#ffe04a")))+circle(51,"#e88a12",7),
+  sommet:()=>circle(51,"#cfe4f7",5)+P("M-64 62L-36 26L-20 44L2 20L26 46L40 30L66 62Z","#54718f")+P("M-44 36L-36 26L-28 35L-36 33ZM-7 30L2 20L12 31L2 28ZM33 37L40 30L48 40Z","#fff")+G("k-pulse",[[-52,-42],[50,-50],[64,-6],[-66,-4],[0,-66]].map(([x,y])=>T(x,y,0,L("M-6 0H6M-3-5L3 5M3-5L-3 5","#fff",2))).join("")),
+  aurore:()=>G("k-spin",L("M-58-10A59 59 0 0 1 24-54","#4ff0c0",9,'opacity=".85"')+L("M55 22A59 59 0 0 1-14 58","#a56bff",9,'opacity=".85"')+L("M-66 8A67 67 0 0 1-20-64","#ff7ad9",4)+L("M66-12A67 67 0 0 1 36 56","#6fd6ff",4))+circle(50,"#2a1d52",4),
+  etoiles:()=>circle(51,"#2a2f7a",7)+T(-44,-40,-30,P("M4-22A22 22 0 1 0 22 8A18 18 0 0 1 4-22Z","#ffe889"))+G("k-pulse",[[48,-40,1.3],[64,-4,.7],[46,44,1],[-52,42,.8],[8,-66,.7]].map(([x,y,z])=>T(x,y,0,P(star,"#fff6c8"),z)).join("")),
+  corail:()=>circle(51,"#ff8f7a",4)+both(L("M-12 60C-40 62-54 46-56 24M-34 56C-34 44-42 40-42 30M-52 42C-62 40-68 30-66 20","#e0466a",7)+C(-56,22,5,"#ffb08a")+C(-42,28,4,"#ffb08a")+C(-66,18,4,"#ffb08a"))+T(46,-46,15,G("k-pulse",P("M-15 2C-15-20 15-20 15 2Z","#d9a6ff")+L("M-9 3Q-13 12-8 20M0 3Q4 14 0 24M9 3Q13 12 8 20","#d9a6ff",2.5))),
+  lave:()=>G("k-pulse",turn(14,i=>T(0,-50,0,P("M-9 0C-12-12 2-14-2-28C12-18 14-8 9 0Z","#e0360f")+P("M-4 0C-5-7 3-9 2-16C8-9 7-4 4 0Z","#ffc22e"),i%3?.75:1)))+circle(50,"#7a1405",6),
+  glacier:()=>circle(51,"#8fe0f5",7)+[-48,-30,-12,8,28,46].map((x,i)=>P(`M${x-6} ${Math.sqrt(2500-x*x).toFixed(0)-4}l6 ${16+i%3*9}l6-${16+i%3*9}Z`,"#d9f7ff",'stroke="#2aa6c9"')).join("")+both(P("M-36-36L-62-66L-44-64L-42-78L-26-48Z","#bfefff",'stroke="#2aa6c9" stroke-width="2"')),
+  or:()=>circle(52,"#c99a2e",7)+both(many(6,i=>`<g transform="rotate(${25+i*24})">`+T(0,58,-20,P(leaf,"#f4d67e",'stroke="#8a6420"'))+`</g>`))+P("M-28-50L-32-74L-14-62L0-80L14-62L32-74L28-50Z","#ffd95c",'stroke="#8a6420" stroke-width="2.5"')+C(0,-60,4,"#e0466a"),
+  suivi:()=>circle(51,"#e0702a",6)+both(P("M-48-18L-58-70L-14-48Z","#e0702a")+P("M-45-28L-51-60L-24-46Z","#fff0dc"))+G("k-pulse",P("M36 46C62 56 80 30 68 6C66 26 52 30 40 26Z","#e0702a")+P("M68 6C76 16 76 28 70 36C72 24 70 16 68 6Z","#fff0dc")),
+  gardien:()=>circle(51,"#14684a",7)+both(L("M-24-46C-44-52-52-66-50-78M-42-57L-60-58M-49-68L-36-76","#d9b25a",5))+T(50,32,18,G("k-pulse",both(P("M0 0C-6-18-22-12-16-2C-13 3-5 2 0 0C-7 4-12 14-4 13C0 12 0 5 0 0Z","#ffcf5c"))))+circle(57,"#f4d67e",1.5,'stroke-dasharray="2 8"')
 });
+})();
 const sceneOf=p=>{
   const pick=isOwner(p?.id)?ownerFx():"";
   if(pick==="fx_proprio")return OWNER_FX;
@@ -11254,7 +11267,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #carte .maphint,#carte #countryName{padding:8px 12px;border-radius:10px}#carte .maphint:empty{display:none}#carte .map-controls{margin-top:12px;gap:10px}
 html.bt-dark #carte .maphint,html.bt-dark #carte #countryName,html.bt-dark #carte #hikeButton:disabled{color:#f6f1dc!important;background:#17211d!important;border-color:#e9d9a8!important}
 .bt-scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.bt-banner.has-photo .bt-scene{opacity:.35;mix-blend-mode:screen}
+.bt-scene{opacity:.85;-webkit-mask-image:linear-gradient(#000 0,#000a 40%,#000 100%);mask-image:linear-gradient(#000 0,#000a 40%,#000 100%)}
+.bt-scene rect[width="600"]{opacity:.5}
+.bt-banner.has-photo .bt-scene{opacity:.68}.bt-banner.has-photo .bt-scene rect[width="600"]{opacity:.3}
 body.bt-nofx .bt-scene,body.bt-nofx .bt-mine{display:none}
 .sc-sway{animation:sc-sway 4s ease-in-out infinite alternate;transform-origin:0 0}@keyframes sc-sway{from{transform:skewX(-2deg)}to{transform:skewX(2deg)}}
 .sc-fall{animation:sc-fall 7s linear infinite}@keyframes sc-fall{to{transform:translate(40px,210px)}}
@@ -11373,7 +11388,7 @@ new MutationObserver(()=>{if(document.getElementById("parametres")&&!document.ge
 (function(){
 const sec=document.createElement("section");sec.id="chasse";sec.className="page hidden";
 sec.innerHTML=`<div class="sectionhead"><div><h2>🦌 Chasse et sécurité</h2><p>Être vu, connaître les périodes, respecter le vivant.</p></div></div>
-<div class="panel hunt-warn">⚠️ Si vous chassez, que ce soit pour manger l’animal ensuite. Ne tuez jamais une espèce protégée : identifiez avec certitude avant tout tir, et dans le doute, ne tirez pas.</div>
+<div class="panel hunt-warn"><h3>⚠️ Avant de chasser : 3 règles</h3><ol><li><b>Identifiez l’animal avec certitude.</b> Au moindre doute, ne tirez pas.</li><li><b>Ne tuez jamais une espèce protégée.</b> C’est interdit par la loi.</li><li><b>Chassez uniquement pour manger.</b> Si vous ne comptez pas consommer l’animal, ne le tuez pas.</li></ol></div>
 <div class="panel"><h3>Être reconnu par les chasseurs</h3><ul><li>Portez un gilet, une veste ou un bonnet <b>orange fluo</b>. Évitez le marron, le kaki, le beige et le camouflage.</li><li>Équipez aussi le sac, et le chien avec un gilet ou un collier orange.</li><li>Restez sur les sentiers balisés et signalez-vous à voix haute.</li><li>Évitez l’aube et le crépuscule en période de chasse.</li><li>Devant un panneau « chasse en cours », contournez ou faites demi-tour.</li></ul></div>
 <div class="panel"><h3>Périodes en France métropolitaine (saison 2026-2027)</h3><ul><li><b>Ouverture générale :</b> entre fin août et fin septembre selon le département.</li><li><b>Fermeture générale :</b> le plus souvent le 28 février 2027.</li><li><b>Exceptions :</b> certaines espèces (sanglier, chevreuil) peuvent être chassées dès le 1er juin sur autorisation, et le sanglier parfois jusqu’au 31 mars.</li></ul><p>Les dates exactes figurent dans l’arrêté préfectoral de votre département et changent chaque année. Hors de France, renseignez-vous auprès des autorités locales.</p></div>`;
 document.querySelector("main").append(sec);
@@ -11388,21 +11403,36 @@ info.className="maphint";info.setAttribute("role","status");document.querySelect
 let on=false,layer,timer,ctl;
 async function load(){
   if(!on)return;ctl?.abort();layer.clearLayers();
-  if(leafletMap.getZoom()<9){info.textContent="Zoome davantage pour voir les zones de chasse.";return;}
+  if(leafletMap.getZoom()<8){info.textContent="Zoome davantage pour voir les zones de chasse.";return;}
   const c=ctl=new AbortController(),b=leafletMap.getBounds(),box=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(v=>v.toFixed(4)).join(",");
   info.textContent="Recherche des zones de chasse…";
   try{
-    const q=`[out:json][timeout:30];(wr["boundary"="hunting"](${box});wr["leisure"="hunting_ground"](${box});wr["landuse"="hunting"](${box});node["amenity"="hunting_stand"](${box}););out geom 600;`;
+    const q=`[out:json][timeout:30];(wr["boundary"="hunting"](${box});wr["leisure"="hunting_ground"](${box});wr["landuse"="hunting"](${box}););out geom 300;`;
     const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:q}),signal:c.signal});
     if(!r.ok)throw 0;const {elements}=await r.json();if(c!==ctl||!on)return;
-    const style={color:"#e8541a",weight:2,fillOpacity:.2},ll=g=>g.filter(Boolean).map(p=>[p.lat,p.lon]);
+    const same=(p,q)=>p[0]===q[0]&&p[1]===q[1];let n=0;
     elements.forEach(e=>{
-      const name=document.createElement("b");name.textContent=e.tags?.name||(e.type==="node"?"Poste de chasse":"Zone de chasse");
-      if(e.type==="node")L.circleMarker([e.lat,e.lon],{...style,radius:5}).bindPopup(name).addTo(layer);
-      else if(e.type==="way"&&e.geometry)L.polygon(ll(e.geometry),style).bindPopup(name).addTo(layer);
-      else (e.members||[]).forEach(m=>m.geometry&&L.polyline(ll(m.geometry),style).bindPopup(name).addTo(layer));
+      const parts=(e.type==="way"?[e.geometry]:(e.members||[]).filter(m=>m.role!=="inner").map(m=>m.geometry)).filter(Boolean).map(g=>g.map(p=>[p.lat,p.lon]));
+      const rings=[];
+      while(parts.length){
+        let ring=parts.shift(),found=true;
+        while(found&&!same(ring[0],ring.at(-1))){
+          found=false;
+          for(let i=0;i<parts.length;i++){
+            const x=parts[i];
+            if(same(ring.at(-1),x[0]))ring=ring.concat(x.slice(1));
+            else if(same(ring.at(-1),x.at(-1)))ring=ring.concat(x.slice(0,-1).reverse());
+            else continue;
+            parts.splice(i,1);found=true;break;
+          }
+        }
+        if(ring.length>3&&same(ring[0],ring.at(-1)))rings.push(ring);
+      }
+      if(!rings.length)return;n++;
+      const name=document.createElement("b");name.textContent=e.tags?.name||"Zone de chasse";
+      rings.forEach(z=>L.polygon(z,{color:"#e8541a",weight:3,fillColor:"#ff8a2a",fillOpacity:.28}).bindPopup(name).addTo(layer));
     });
-    info.textContent=(elements.length?`${elements.length} élément(s) de chasse affiché(s).`:"Aucune zone répertoriée ici.")+" Carte incomplète : l’absence de zone ne veut pas dire qu’on n’y chasse pas.";
+    info.textContent=(n?`${n} zone(s) de chasse délimitée(s).`:"Aucune zone délimitée répertoriée ici.")+" Carte incomplète : l’absence de zone ne veut pas dire qu’on n’y chasse pas.";
   }catch(e){if(e?.name!=="AbortError")info.textContent="Service OpenStreetMap occupé. Réessaie dans une minute.";}
 }
 btn.onclick=()=>{
@@ -11412,19 +11442,24 @@ btn.onclick=()=>{
   if(on){layer.addTo(leafletMap);load();}else{ctl?.abort();layer.remove();info.textContent="";}
 };
 /* synchronisation entre appareils d'un même compte */
-const KEYS=["biotrek_following_v1","biotrek_settings_v1","bt-materiel","bt-carnet","bt-scores","bt-errors","biotrek_vitrine_v1","biotrek_owner_frame","biotrek_owner_effect","biotrek_owner_unlock","biotrek_badges_vus_v1","biotrek_serveur_v1","biotrek_gardien_v1","biotrek_valides"];
+const SNAPK="biotrek_sync_snap2",mineKey=k=>/^(bt-|bt_|biotrek|bagv2:)/.test(k)&&!/^(biotrek_sync_snap|bt_tr_|bt-catalogue|bt-aquatic|bt-tab)/.test(k);
 let busy=false;
 const json=v=>{try{return JSON.parse(v);}catch(e){return null;}};
+const box=document.createElement("div");box.className="panel";box.innerHTML='<h3>🔄 Synchronisation</h3><p role="status">En attente…</p><button type="button" class="btn small">Synchroniser maintenant</button>';
+document.getElementById("compte")?.append(box);
+const say=t=>{box.querySelector("p").textContent=t;};
+box.querySelector("button").onclick=()=>{say("Synchronisation…");sync();};
 async function sync(){
   if(busy||document.hidden)return;busy=true;
   try{
     const a=await window.BT_DB?.();
-    if(a?.user){
+    if(!a?.user)say("Connecte-toi avec le même compte sur chaque appareil.");
+    else{
       const {data,error}=await a.db.from("user_sync").select("data").eq("user_id",a.user.id).maybeSingle();
       if(error)throw error;
-      const remote=data?.data||{},snap=json(localStorage.getItem("biotrek_sync_snap")),base=snap?.uid===a.user.id?snap.data:null,next={};
+      const remote=data?.data||{},snap=json(localStorage.getItem(SNAPK)),base=snap?.uid===a.user.id?snap.data:null,next={};
       let reload=false,push=!data;
-      for(const k of KEYS){
+      for(const k of new Set([...Object.keys(remote),...Object.keys(localStorage),...Object.keys(base||{})].filter(mineKey))){
         const mine=localStorage.getItem(k),theirs=remote[k]??null;
         let v=base?(mine!==(base[k]??null)?mine:theirs):(theirs??mine);
         const x=json(mine),y=json(theirs);
@@ -11434,10 +11469,13 @@ async function sync(){
         if(v!==mine){v===null?localStorage.removeItem(k):localStorage.setItem(k,v);reload=true;}
       }
       if(push){const up=await a.db.from("user_sync").upsert({user_id:a.user.id,data:next});if(up.error)throw up.error;}
-      localStorage.setItem("biotrek_sync_snap",JSON.stringify({uid:a.user.id,data:next}));
+      localStorage.setItem(SNAPK,JSON.stringify({uid:a.user.id,data:next}));
+      say("✅ Synchronisé à "+new Date().toLocaleTimeString("fr-FR"));
       if(reload&&!document.activeElement?.matches("input,textarea,select"))location.reload();
     }
-  }catch(e){console.warn("Synchronisation",e);}
+  }catch(e){
+    say(["42P01","PGRST205"].includes(e?.code)?"❌ La table n’existe pas encore : exécute synchronisation.sql dans Supabase.":"❌ Échec : "+(e?.message||e));
+  }
   busy=false;
 }
 setTimeout(sync,2500);setInterval(sync,15000);document.addEventListener("visibilitychange",sync);
