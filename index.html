@@ -9155,7 +9155,9 @@ function renderBook(){
   all.push({id:"gardien",icon:"🛡️",name:"Gardien du vivant",goal:"Tous les sceaux cachés (badge et contour exclusif)",ok:Boolean(window.BT_GARDIEN_DONE?.())});
   el("badgeList").replaceChildren(...all.map(x=>{
     const card=make(`<div class="xcard${x.ok?"":" badge-off"}"><h4>${x.icon} ${x.name}</h4>${x.goal} · ${x.ok?"obtenu":"à débloquer"}</div>`);
-    if(x.id==="renard"&&window.BT_FOX_MEDAL){card.querySelector("h4").textContent=x.name;card.insertAdjacentHTML("afterbegin",`<div style="width:96px">${window.BT_FOX_MEDAL(true)}</div>`);}
+    // chaque badge affiche sa médaille au-dessus de son nom
+    const art=window.BT_BADGE_ART?.(x.id,x.ok);
+    if(art){card.querySelector("h4").textContent=x.name;card.insertAdjacentHTML("afterbegin",`<div style="width:96px;margin:0 auto 6px">${art}</div>`);card.style.textAlign="center";}
     if(x.ok&&v){
       const btn=make(`<div><button type="button" class="btn small">${v.has(x.id)?"Retirer de la vitrine":"Exposer dans la vitrine"}</button></div>`);
       btn.firstElementChild.onclick=()=>v.toggle(x.id);card.append(btn);
@@ -11261,6 +11263,8 @@ function toggleBadge(id){
   saveBadges();refresh(true);window.BT_RENDER_BOOK?.();return true;
 }
 window.BT_VITRINE={has:id=>equipped().some(b=>b.id===id),toggle:toggleBadge};
+window.BT_BADGE_ART=(id,on)=>{const b=BADGES.find(x=>x.id===id);return b?b.art(on):id==="renard"?foxMedal(on):"";};
+setTimeout(()=>window.BT_RENDER_BOOK?.(),0);
 
 /* ----- alertes « badge obtenu » et « défi réussi » ----- */
 const queue=[];let alertOpen=false;
