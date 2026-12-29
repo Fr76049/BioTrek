@@ -10187,7 +10187,7 @@ async function renderProfile(){
   const byRarity=(a,b)=>RORDER.indexOf(RARITY[a])-RORDER.indexOf(RARITY[b]);
   if(isOwner(user.id)&&!effects.includes("fx_proprio"))effects.push("fx_proprio");
   owned.sort(byRarity);effects.sort(byRarity);
-  const leaves=seasonLayer()+(icons?Array.from({length:12},(_,i)=>{const L=[5,18,31,44,57,70,83,96,12,38,64,88][i],T=[6,13,9,20,7,15,11,17,30,34,28,36][i];return `<span class="bt-fx" aria-hidden="true" style="left:${L}%;top:${T}%;animation-delay:-${i*1.1}s">${icons}</span>`;}).join(""):"");
+  const leaves=(fxOf(profile)?"":seasonLayer())+(icons?Array.from({length:12},(_,i)=>{const L=[5,18,31,44,57,70,83,96,12,38,64,88][i],T=[6,13,9,20,7,15,11,17,30,34,28,36][i];return `<span class="bt-fx" aria-hidden="true" style="left:${L}%;top:${T}%;animation-delay:-${i*1.1}s">${icons}</span>`;}).join(""):"");
   profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner${profile.banner_path?" has-photo":""}"${banner}>${leaves}${sceneOf(profile)}</div>
   <div class="bt-portrait">${avatar(profile)}<button type="button" class="bt-pen" aria-label="Modifier mon profil" aria-expanded="false" title="Modifier mon profil">✏️</button></div>
   <h3 class="bt-name">${esc(profile.username)}</h3><p class="bt-bio">${esc(profile.bio||"Ajoute une bio avec le crayon ✏️")}</p>
@@ -10197,7 +10197,7 @@ async function renderProfile(){
   <label>Photo de profil<input class="field" type="file" name="avatar" accept="image/*"></label>
   <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
   <label>Contour<select class="field" name="frame"><option value="unique"${!(isOwner(user.id)?ownerPick():profile.frame)?" selected":""}>${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${isOwner(user.id)?`<option value="none"${profile.frame==="none"?" selected":""}>Aucun contour</option>`:""}${(isOwner(user.id)?Object.keys(NAMES).filter(k=>ART[k]&&!EFFECTS[k]&&k!=="unique"):[...owned,...(ART.randonneur?["randonneur"]:[])]).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerPick():profile.frame)===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
-  <label>Effet de bannière<select class="field" name="effect"><option value="">Saison seule</option>${(isOwner(user.id)?Object.keys(EFFECTS):effects).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerFx():profile.effect)===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
+  <label>Effet de bannière<select class="field" name="effect"><option value="">❄️ Neige et décor de saison</option>${(isOwner(user.id)?Object.keys(EFFECTS):effects).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerFx():profile.effect)===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
   <div class="panel extra"><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
   const pen=profileBox.querySelector(".bt-pen");
@@ -10247,7 +10247,7 @@ async function openMember(username){
   const banner=p?.banner_path?` style="background-image:url('${esc(imageUrl(p.banner_path))}')"`:"";
   const icons=EFFECTS[p?.effect]?.[1];
   const fx=icons?Array.from({length:12},(_,i)=>{const L=[5,18,31,44,57,70,83,96,12,38,64,88][i],T=[6,13,9,20,7,15,11,17,30,34,28,36][i];return `<span class="bt-fx" aria-hidden="true" style="left:${L}%;top:${T}%;animation-delay:-${i*1.1}s">${icons}</span>`;}).join(""):"";
-  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner${p.banner_path?" has-photo":""}"${banner}>${seasonLayer()}${fx}${sceneOf(p)}</div>
+  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner${p.banner_path?" has-photo":""}"${banner}>${fxOf(p)?"":seasonLayer()+fx}${sceneOf(p)}</div>
     <div class="bt-portrait">${avatar(p)}</div><h3 class="bt-name">${esc(p.username)}</h3><div class="bt-follow" style="text-align:center"></div><p class="bt-bio">${esc(p.bio||"Pas encore de bio.")}</p>
     <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,x)=>n+likeCount(x),0)}</b>❤️ likes</div></div></div>
     <div class="panel extra"><h3>Ses photos</h3><div class="photo-grid">${mine.map(x=>`<figure class="photo-card"><img src="${esc(imageUrl(x.image_path))}" alt="" loading="lazy"><figcaption>${esc(x.caption)}</figcaption></figure>`).join("")||"Aucune photo pour le moment."}</div></div>`)+'<button type="button" class="reset-map" data-back>← Retour</button>';
@@ -10280,6 +10280,25 @@ ART.randonneur=()=>`<g class="rd-orbit">`
   +`<g transform="translate(0 -64)"><g class="rd-walk"><circle cx="0" cy="-30" r="7" fill="#f6e7c8"/><path d="M0 -23V-8" stroke="#f6e7c8" stroke-width="4" stroke-linecap="round"/><path class="rd-leg-a" d="M0 -8L-7 8" stroke="#f6e7c8" stroke-width="3.2" stroke-linecap="round" fill="none"/><path class="rd-leg-b" d="M0 -8L7 8" stroke="#f6e7c8" stroke-width="3.2" stroke-linecap="round" fill="none"/><path class="rd-arm" d="M0 -18L-10 -4" stroke="#f6e7c8" stroke-width="2.8" stroke-linecap="round" fill="none"/><path class="rd-arm2" d="M0 -18L10 -4" stroke="#f6e7c8" stroke-width="2.8" stroke-linecap="round" fill="none"/><path d="M-10 -4L-12 12" stroke="#ffd15c" stroke-width="2" stroke-linecap="round"/><path d="M10 -4L12 12" stroke="#ffd15c" stroke-width="2" stroke-linecap="round"/></g></g>`
   +`</g>`
   +circle(60,"#8ec9ee",1.5);
+const fxOf=p=>(isOwner(p?.id)&&ownerFx())||p?.effect||"";
+/* particules et contours façon Discord */
+const dots=(n,f)=>many(n,i=>f(i,(i*97+13)%600,(i*61)%150));
+Object.assign(SCENES,{
+ fx_neige:()=>svg(dots(46,(i,x,y)=>`<circle class="sc-fall" style="animation-delay:-${i*.53}s" cx="${x}" cy="${y-60}" r="${1.5+i%4}" fill="#fff" opacity=".85"/>`)+`<path d="M0 0H600V14Q560 34 520 16T430 20T340 12T240 24T140 12T60 26T0 16Z" fill="#eef8ff"/>`),
+ fx_lucioles:()=>svg(dots(26,(i,x,y)=>`<g class="sc-twinkle" style="animation-delay:-${i*.41}s"><circle cx="${x}" cy="${y+20}" r="9" fill="#d9ff6a" opacity=".22"/><circle cx="${x}" cy="${y+20}" r="2.4" fill="#fbffd0"/></g>`)),
+ fx_papillons:()=>svg(many(7,i=>`<g class="sc-fly" style="animation-delay:-${i*1.6}s"><g transform="translate(0 ${24+(i*37)%90}) scale(${.8+i%3*.2})"><path class="sc-flap" d="M0 0C-6-20-24-16-18-3C-16 3-6 3 0 0C-9 3-17 15-7 15C-2 15 0 7 0 0C0 7 2 15 7 15C17 15 9 3 0 0C6 3 16 3 18-3C24-16 6-20 0 0Z" fill="${["#ffb23f","#7ad7ff","#ff7ab8"][i%3]}" stroke="#2a1838" stroke-width="1.5"/></g></g>`)),
+ fx_etoiles:()=>svg(dots(24,(i,x,y)=>`<path class="sc-twinkle" style="animation-delay:-${i*.33}s" transform="translate(${x} ${y+10}) scale(${.5+i%4*.25})" d="M0-12Q2-2 12 0Q2 2 0 12Q-2 2-12 0Q-2-2 0-12Z" fill="#ffe889"/>`)+many(3,i=>`<path class="sc-shoot" style="animation-delay:-${i*2}s" d="M${220+i*160} ${14+i*12}l50-20" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`))
+});
+/* le sujet de chaque scène reste hors de la zone de la photo de profil */
+SCENES.fx_feu=()=>svg(ciel("#101a3d","#4a2f5c","d1")+etoiles(34)+many(4,i=>sapin(20+i*38,110-i*14,"#0b1f1a",i))+many(4,i=>sapin(470+i*42,70+i*13,"#0b1f1a",i))+`<path d="M0 160Q300 135 600 160V190H0Z" fill="#14261d"/><path d="M150 156L195 82L240 156Z" fill="#e2953f"/><path d="M195 82L178 156H212Z" fill="#4f2a12"/><circle class="sc-glow" cx="405" cy="135" r="48" fill="#ff8c2e" opacity=".35"/><path class="sc-flame" d="M405 98Q434 132 418 150H392Q380 128 405 98Z" fill="#ff6a1a"/><path class="sc-flame" d="M406 118Q420 137 413 150H398Q393 136 406 118Z" fill="#ffd23f"/><path d="M382 148L428 158M428 148L382 158" stroke="#6b3f1f" stroke-width="7" stroke-linecap="round"/>`+many(10,i=>`<circle class="sc-spark" style="animation-delay:-${i*.3}s" cx="${393+i*3}" cy="105" r="2" fill="#ffd23f"/>`));
+SCENES.fx_rando=()=>svg(ciel("#6fb7ee","#ffd9a8","d2")+`<circle class="sc-glow" cx="410" cy="52" r="24" fill="#ffd15c"/><path d="M0 140L110 55L190 118L260 62L350 125L470 40L600 130V190H0Z" fill="#6f86a8"/><path d="M448 56L470 40L494 57L478 54L468 63Z" fill="#fff"/><path d="M0 118Q150 100 300 114T600 108V190H0Z" fill="#3f8a55"/><path d="M0 150Q200 128 400 152T600 146V190H0Z" fill="#28603d"/><g class="sc-walk"><g transform="translate(0 74)" stroke="#23160d" stroke-width="4" stroke-linecap="round" fill="none"><circle cx="2" cy="0" r="6" fill="#23160d"/><rect x="-11" y="7" width="9" height="15" rx="3" fill="#e0572b" stroke="none"/><path d="M0 8V24"/><path class="sc-leg" d="M0 24L-7 39"/><path class="sc-leg b" d="M0 24L7 39"/><path d="M0 12L10 19M10 17L15 39" stroke-width="2.5"/></g></g>`);
+["fx_neige","fx_lucioles","fx_papillons","fx_etoiles"].forEach(k=>EFFECTS[k][1]="");
+const leafP="M0 0C6-12 18-10 22-2C14 8 4 8 0 0Z",starP="M10-11Q12-2 21 0Q12 2 10 11Q8 2-1 0Q8-2 10-11Z",flameP="M2 8C-4-4 10-6 8-18C22-6 22 8 10 10Z",gemP="M0 0L8-16L18-4L10 8Z",dropP="M10-14C16-4 22 2 16 8C10 14 0 8 4 0Z";
+const DECOR={feuille:["#2f8f4e","#c6f36b",leafP],riviere:["#1f7ac2","#9fe9ff",dropP],soleil:["#e88a12","#ffe46b",flameP],sommet:["#5d7fa6","#ffffff",gemP],aurore:["#7a3fe0","#4ff0c0",starP],etoiles:["#2a2f7a","#ffe889",starP],corail:["#d94a6a","#ffb08a",leafP],lave:["#b3200f","#ffb02e",flameP],glacier:["#2aa6c9","#e6fbff",gemP],or:["#a8761d","#ffe9a0",leafP],suivi:["#b83f22","#ffd9a8",starP],gardien:["#14684a","#f4d67e",leafP]};
+Object.entries(DECOR).forEach(([k,[a,b,d]])=>{
+  const bouquet=r=>`<g transform="rotate(${r}) translate(0 52)">${[-55,-20,15,50,85].map((x,i)=>`<path transform="rotate(${x*.7}) translate(-8 ${i%2*4}) rotate(${x}) scale(${1.5-i%2*.35})" d="${d}" fill="${i%2?b:a}" stroke="${i%2?a:b}" stroke-width="1.5"/>`).join("")}</g>`;
+  ART[k]=()=>`<circle r="53" fill="none" stroke="${a}" stroke-width="12" opacity=".35"/>${circle(52,a,6)}<g class="k-spin">${circle(52,b,4,'stroke-dasharray="60 48 14 41" stroke-linecap="round"')}</g>${bouquet(40)}${bouquet(222)}<g class="k-spin">${[0,130,250].map(x=>`<circle transform="rotate(${x})" cy="-64" r="3" fill="${b}"/>`).join("")}</g>`;
+});
 const sceneOf=p=>{
   const pick=isOwner(p?.id)?ownerFx():"";
   if(pick==="fx_proprio")return OWNER_FX;
@@ -10425,7 +10444,7 @@ function renderSwipe(target,startId){
   const quit=()=>{closeReel();view="grid";renderFeed();};
   reel.querySelector(".bt-reel-x").onclick=quit;
   posts.forEach(post=>{
-    const slide=make(`<section><img src="${esc(imageUrl(post.image_path))}" alt="${esc(post.caption||"Photo")}" loading="lazy"><div class="bt-reel-text"><b>${esc(post.profiles?.username||"")}</b><p>${esc(post.caption)}</p>${post.place?`<p>📍 ${esc(post.place)}</p>`:""}<button type="button" class="bt-link">Signaler</button></div><div class="bt-reel-side"><button type="button" data-a="who" aria-label="Voir le profil">${avatar({...post.profiles,id:post.author})}</button><button type="button" data-a="like"></button><button type="button" data-a="com" aria-label="Commenter">💬<small>${commentCount(post)}</small></button><button type="button" data-a="share" aria-label="Partager"><svg class="bt-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M10 4.5l7.5 7.5-7.5 7.5" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg><small>Partager</small></button></div><div class="bt-reel-sheet bt-comments" hidden><button type="button" class="bt-link">Fermer les commentaires</button><div></div></div></section>`);
+    const slide=make(`<section><img src="${esc(imageUrl(post.image_path))}" alt="${esc(post.caption||"Photo")}" loading="lazy"><div class="bt-reel-text"><b>${esc(post.profiles?.username||"")}</b><p>${esc(post.caption)}</p>${post.place?`<p>📍 ${esc(post.place)}</p>`:""}<button type="button" class="bt-link">Signaler</button></div><div class="bt-reel-side"><button type="button" data-a="who" aria-label="Voir le profil">${avatar({...post.profiles,id:post.author})}</button><button type="button" data-a="like"></button><button type="button" data-a="com" aria-label="Commenter">💬<small>${commentCount(post)}</small></button><button type="button" data-a="share" aria-label="Partager"><svg class="bt-arrow" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 3.6c0-.7.8-1 1.3-.5l8.1 7.9c.4.4.4 1 0 1.4l-8.1 7.9c-.5.5-1.3.1-1.3-.6v-4.2c-5.6 0-8.8 1.700-11.200 5.300-.3.500-1 .2-.9-.3C1.700 13.400 5.600 8.800 13 8z"/></svg><small>Partager</small></button></div><div class="bt-reel-sheet bt-comments" hidden><button type="button" class="bt-link">Fermer les commentaires</button><div></div></div></section>`);
     const q=x=>slide.querySelector(x),like=q('[data-a="like"]'),sheet=q(".bt-reel-sheet");
     const paint=()=>{like.innerHTML=`${liked.has(post.id)?"❤️":"🤍"}<small>${likeCount(post)}</small>`;like.setAttribute("aria-label","J’aime");};paint();
     const login=()=>{closeReel();view="grid";needLogin();};
@@ -10484,8 +10503,8 @@ async function renderModeration(){
   const box=n=>modBox.querySelector(`[data-s="${n}"]`),photos=box("photos"),members=box("members");
   reportsBox=box("reports");renderReports();
   const [all,people,bans]=await Promise.all([
-    db.from("posts").select("*,profiles!posts_author_fkey(username)").neq("status","removed").order("created_at",{ascending:false}).limit(60),
-    db.from("profiles").select("id,username").order("created_at",{ascending:false}).limit(200),
+    db.from("posts").select("*,profiles!posts_author_fkey(username)").neq("status","removed").order("created_at",{ascending:false}).limit(1000),
+    db.from("profiles").select("id,username").order("created_at",{ascending:false}).limit(1000),
     db.from("banned").select("*").order("created_at",{ascending:false})]);
   if(fail(all.error||people.error||bans.error))return;
   const ban=async(id,name)=>{
@@ -10496,9 +10515,22 @@ async function renderModeration(){
     if(files.length)await db.storage.from("media").remove(files.map(f=>`${id}/${f.name}`));
     renderModeration();countReports();
   };
-  photos.append(...all.data.map(p=>{
-    const c=make(`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption><strong>${esc(p.profiles?.username||"")}</strong>${esc(p.caption)}<div class="row"><button type="button" class="reset-map">🗑️ Enlever</button>${p.author===user.id?"":'<button type="button" class="bt-link">⛔ Bannir</button>'}</div></figcaption></figure>`);
-    const [remove,out]=c.querySelectorAll("button");
+  const valid=()=>{try{return JSON.parse(localStorage.getItem("biotrek_valides"))||[];}catch(e){return [];}};
+  const search=make('<input class="field" type="search" placeholder="Rechercher un pseudo…" aria-label="Rechercher un pseudo">');
+  modBox.prepend(search);
+  const pager=(host,items,key,size)=>{
+    let nav=host.nextElementSibling;if(!nav){nav=make('<div class="row bt-pages"></div>');host.after(nav);}
+    const max=Math.max(1,Math.ceil(items.length/size));at[key]=Math.min(at[key],max-1);
+    host.replaceChildren(...items.slice(at[key]*size,(at[key]+1)*size));
+    nav.innerHTML=`<button type="button" class="reset-map">←</button><span>Page ${at[key]+1} / ${max}</span><button type="button" class="reset-map">→</button>`;
+    const [l,r]=nav.querySelectorAll("button");l.disabled=!at[key];r.disabled=at[key]>=max-1;
+    l.onclick=()=>{at[key]--;draw();};r.onclick=()=>{at[key]++;draw();};
+  };
+  const at={p:0,m:0};
+  const card=p=>{
+    const c=make(`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption><strong>${esc(p.profiles?.username||"")}</strong>${esc(p.caption)}<div class="row"><button type="button" class="btn small" data-ok>✅ Valider</button><button type="button" class="reset-map">🗑️ Enlever</button>${p.author===user.id?"":'<button type="button" class="bt-link">⛔ Bannir</button>'}</div></figcaption></figure>`);
+    const [ok,remove,out]=c.querySelectorAll("button");
+    ok.onclick=()=>{try{localStorage.setItem("biotrek_valides",JSON.stringify([...valid(),p.id]));}catch(e){}draw();};
     remove.onclick=async()=>{
       if(!confirm("Enlever cette photo ?"))return;
       if(fail((await db.from("posts").delete().eq("id",p.id)).error))return;
@@ -10506,13 +10538,17 @@ async function renderModeration(){
     };
     if(out)out.onclick=()=>ban(p.author,p.profiles?.username||"ce membre");
     return c;
-  }));
-  if(!all.data.length)photos.textContent="Aucune photo.";
+  };
   const bannedIds=new Set(bans.data.map(b=>b.user_id));
   const line=(text,label,action,name)=>{const l=make(`<p>${name?`<button type="button" class="bt-member" title="Voir le profil">👤 ${esc(text)}</button>`:esc(text)} <button type="button" class="bt-link">${label}</button></p>`);l.querySelector(".bt-link").onclick=action;const open=l.querySelector(".bt-member");if(open)open.onclick=()=>openMember(name);return l;};
-  members.append(...people.data.filter(m=>m.id!==user.id&&!bannedIds.has(m.id)).map(m=>line(m.username,"⛔ Bannir",()=>ban(m.id,m.username),m.username)),
-    ...bans.data.map(b=>line(`${b.username} (banni${b.reason?" : "+b.reason:""})`,"Débannir",async()=>{if(!fail((await db.rpc("unban_user",{mail:b.email})).error))renderModeration();},b.username)));
-  if(!members.children.length)members.textContent="Aucun autre membre pour le moment.";
+  const lines=[...people.data.filter(m=>m.id!==user.id&&!bannedIds.has(m.id)).map(m=>line(m.username,"⛔ Bannir",()=>ban(m.id,m.username),m.username)),
+    ...bans.data.map(b=>line(`${b.username} (banni${b.reason?" : "+b.reason:""})`,"Débannir",async()=>{if(!fail((await db.rpc("unban_user",{mail:b.email})).error))renderModeration();},b.username))];
+  function draw(){
+    const q=search.value.trim().toLowerCase(),done=new Set(valid());
+    pager(photos,all.data.filter(p=>!done.has(p.id)&&(p.profiles?.username||"").toLowerCase().includes(q)).map(card),"p",12);
+    pager(members,lines.filter(l=>l.textContent.toLowerCase().includes(q)),"m",15);
+  }
+  search.oninput=()=>{at.p=at.m=0;draw();};draw();
 }
 
 const previous=showPage;
@@ -11300,7 +11336,7 @@ function build(){
       ${FOPTS.map(k=>`<option value="${k}"${cur(K)===k?" selected":""}>${(names()[k]||k)} (${rlbl()[rar()[k]]||rar()[k]||""})</option>`).join("")}
     </select></label>
     <label>Effet de bannière<select class="field" id="btOwnerEffect">
-      <option value="">Saison seule</option>
+      <option value="">❄️ Neige et décor de saison</option>
       ${E.map(k=>`<option value="${k}"${cur(KE)===k?" selected":""}>${(effs()[k]&&effs()[k][0])||k} (${rlbl()[rar()[k]]||rar()[k]||""})</option>`).join("")}
     </select></label>
     <p><button type="button" class="reset-map" id="btOwnerReset">Tout retirer (revenir au contour unique)</button></p>
@@ -11321,6 +11357,91 @@ else setTimeout(build,600);
 new MutationObserver(()=>{if(document.getElementById("parametres")&&!document.getElementById("btOwnerBox"))setTimeout(build,200);}).observe(document.body,{childList:true,subtree:true});
 })();
 
+</script>
+<style>
+.bt-profile .bt-banner,.bt-banner{height:220px}
+.sc-flap{animation:sc-flap .35s ease-in-out infinite alternate}@keyframes sc-flap{to{transform:scaleX(.45)}}
+.bt-pages{justify-content:center;align-items:center}.hunt-warn{border:2px solid #e8701a;border-radius:14px;padding:14px;font-weight:600}
+.bt-discord{display:inline-block;margin-top:14px;padding:12px 22px;border-radius:12px;background:#5865f2;color:#fff!important;font-weight:700;text-decoration:none}
+.bt-view{background:radial-gradient(circle at 50% 0,#2c5c43,#0b140f 70%)}
+.bt-view>div{max-width:560px;background:#f7f2e0;color:#163024;border-radius:24px;padding:12px 12px 20px;box-shadow:0 30px 70px #000a}
+.bt-view img{max-height:62vh;object-fit:cover;border-radius:16px}
+.bt-view h3{margin:14px 8px 4px;font:700 1.35rem Georgia,serif}.bt-view h3:not(:empty)::before{content:"📸 "}
+.bt-view p{margin:8px}.bt-view p:last-child{display:inline-block;background:#1f5a3f;color:#fff;border-radius:99px;padding:5px 14px;font-size:.92rem}
+</style>
+<script>
+(function(){
+const sec=document.createElement("section");sec.id="chasse";sec.className="page hidden";
+sec.innerHTML=`<div class="sectionhead"><div><h2>🦌 Chasse et sécurité</h2><p>Être vu, connaître les périodes, respecter le vivant.</p></div></div>
+<div class="panel hunt-warn">⚠️ Si vous chassez, que ce soit pour manger l’animal ensuite. Ne tuez jamais une espèce protégée : identifiez avec certitude avant tout tir, et dans le doute, ne tirez pas.</div>
+<div class="panel"><h3>Être reconnu par les chasseurs</h3><ul><li>Portez un gilet, une veste ou un bonnet <b>orange fluo</b>. Évitez le marron, le kaki, le beige et le camouflage.</li><li>Équipez aussi le sac, et le chien avec un gilet ou un collier orange.</li><li>Restez sur les sentiers balisés et signalez-vous à voix haute.</li><li>Évitez l’aube et le crépuscule en période de chasse.</li><li>Devant un panneau « chasse en cours », contournez ou faites demi-tour.</li></ul></div>
+<div class="panel"><h3>Périodes en France métropolitaine (saison 2026-2027)</h3><ul><li><b>Ouverture générale :</b> entre fin août et fin septembre selon le département.</li><li><b>Fermeture générale :</b> le plus souvent le 28 février 2027.</li><li><b>Exceptions :</b> certaines espèces (sanglier, chevreuil) peuvent être chassées dès le 1er juin sur autorisation, et le sanglier parfois jusqu’au 31 mars.</li></ul><p>Les dates exactes figurent dans l’arrêté préfectoral de votre département et changent chaque année. Hors de France, renseignez-vous auprès des autorités locales.</p></div>`;
+document.querySelector("main").append(sec);
+const tab=document.createElement("button");tab.type="button";tab.dataset.page="chasse";tab.textContent="🦌 Chasse";tab.onclick=()=>showPage("chasse");
+document.querySelector('[data-page="camping"]')?.after(tab);
+const d=document.createElement("a");d.className="bt-discord";d.href="https://discord.gg/FgzQyveReq";d.target="_blank";d.rel="noopener";d.textContent="💬 Rejoindre le Discord";
+document.getElementById("contact")?.append(d);
+/* zones de chasse répertoriées dans OpenStreetMap */
+const tools=document.querySelector("#carte .map-tools"),btn=document.createElement("button"),info=document.createElement("p");
+btn.type="button";btn.className="reset-map";btn.textContent="🎯 Zones de chasse";tools.querySelector("#btnHuts").after(btn);
+info.className="maphint";info.setAttribute("role","status");document.querySelector("#carte .mapbox").after(info);
+let on=false,layer,timer,ctl;
+async function load(){
+  if(!on)return;ctl?.abort();layer.clearLayers();
+  if(leafletMap.getZoom()<9){info.textContent="Zoome davantage pour voir les zones de chasse.";return;}
+  const c=ctl=new AbortController(),b=leafletMap.getBounds(),box=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(v=>v.toFixed(4)).join(",");
+  info.textContent="Recherche des zones de chasse…";
+  try{
+    const q=`[out:json][timeout:30];(wr["boundary"="hunting"](${box});wr["leisure"="hunting_ground"](${box});wr["landuse"="hunting"](${box});node["amenity"="hunting_stand"](${box}););out geom 600;`;
+    const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:q}),signal:c.signal});
+    if(!r.ok)throw 0;const {elements}=await r.json();if(c!==ctl||!on)return;
+    const style={color:"#e8541a",weight:2,fillOpacity:.2},ll=g=>g.filter(Boolean).map(p=>[p.lat,p.lon]);
+    elements.forEach(e=>{
+      const name=document.createElement("b");name.textContent=e.tags?.name||(e.type==="node"?"Poste de chasse":"Zone de chasse");
+      if(e.type==="node")L.circleMarker([e.lat,e.lon],{...style,radius:5}).bindPopup(name).addTo(layer);
+      else if(e.type==="way"&&e.geometry)L.polygon(ll(e.geometry),style).bindPopup(name).addTo(layer);
+      else (e.members||[]).forEach(m=>m.geometry&&L.polyline(ll(m.geometry),style).bindPopup(name).addTo(layer));
+    });
+    info.textContent=(elements.length?`${elements.length} élément(s) de chasse affiché(s).`:"Aucune zone répertoriée ici.")+" Carte incomplète : l’absence de zone ne veut pas dire qu’on n’y chasse pas.";
+  }catch(e){if(e?.name!=="AbortError")info.textContent="Service OpenStreetMap occupé. Réessaie dans une minute.";}
+}
+btn.onclick=()=>{
+  if(!initLeaflet())return;
+  if(!layer){layer=L.layerGroup();leafletMap.on("moveend",()=>{clearTimeout(timer);timer=setTimeout(load,800);});}
+  on=!on;btn.classList.toggle("active",on);
+  if(on){layer.addTo(leafletMap);load();}else{ctl?.abort();layer.remove();info.textContent="";}
+};
+/* synchronisation entre appareils d'un même compte */
+const KEYS=["biotrek_following_v1","biotrek_settings_v1","bt-materiel","bt-carnet","bt-scores","bt-errors","biotrek_vitrine_v1","biotrek_owner_frame","biotrek_owner_effect","biotrek_owner_unlock","biotrek_badges_vus_v1","biotrek_serveur_v1","biotrek_gardien_v1","biotrek_valides"];
+let busy=false;
+const json=v=>{try{return JSON.parse(v);}catch(e){return null;}};
+async function sync(){
+  if(busy||document.hidden)return;busy=true;
+  try{
+    const a=await window.BT_DB?.();
+    if(a?.user){
+      const {data,error}=await a.db.from("user_sync").select("data").eq("user_id",a.user.id).maybeSingle();
+      if(error)throw error;
+      const remote=data?.data||{},snap=json(localStorage.getItem("biotrek_sync_snap")),base=snap?.uid===a.user.id?snap.data:null,next={};
+      let reload=false,push=!data;
+      for(const k of KEYS){
+        const mine=localStorage.getItem(k),theirs=remote[k]??null;
+        let v=base?(mine!==(base[k]??null)?mine:theirs):(theirs??mine);
+        const x=json(mine),y=json(theirs);
+        if(!base&&Array.isArray(x)&&Array.isArray(y))v=JSON.stringify([...new Set([...y,...x].map(e=>JSON.stringify(e)))].map(e=>JSON.parse(e)));
+        next[k]=v;
+        if(v!==theirs)push=true;
+        if(v!==mine){v===null?localStorage.removeItem(k):localStorage.setItem(k,v);reload=true;}
+      }
+      if(push){const up=await a.db.from("user_sync").upsert({user_id:a.user.id,data:next});if(up.error)throw up.error;}
+      localStorage.setItem("biotrek_sync_snap",JSON.stringify({uid:a.user.id,data:next}));
+      if(reload&&!document.activeElement?.matches("input,textarea,select"))location.reload();
+    }
+  }catch(e){console.warn("Synchronisation",e);}
+  busy=false;
+}
+setTimeout(sync,2500);setInterval(sync,15000);document.addEventListener("visibilitychange",sync);
+})();
 </script>
 </body>
 </html>
