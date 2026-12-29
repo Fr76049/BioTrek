@@ -10378,7 +10378,7 @@ SCENES.fx_boreal=()=>{
   const u="bo"+(++n);
   const veil=(y,c,d)=>`<g class="a-sway" style="animation-delay:-${d}s;transform-origin:300px 190px">${P(`M-40 ${y+50}C90 ${y-60} 190 ${y+70} 320 ${y}S520 ${y-50} 650 ${y+10}L650 ${y+70}C520 ${y+20} 440 ${y+80} 320 ${y+65}S100 ${y+20}-40 ${y+115}Z`,`url(#${u}${c})`)}</g>`;
   return svg(`<defs>${[["a","#3dffb0"],["b","#8a6bff"],["c","#ff6fd8"]].map(([k,c])=>`<linearGradient id="${u}${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c}" stop-opacity="0"/><stop offset=".55" stop-color="${c}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join("")}</defs>`+ciel("#020617","#0b2440",u)+etoiles(50)+veil(30,"a",0)+veil(12,"b",1.3)+veil(55,"c",2.4)
-  +`<g class="sc-fly" style="animation-duration:22s"><g transform="translate(0 55)" class="a-bob">${P("M0 0C18-22 62-20 82-4C92 2 100-2 108-12C108-4 112-2 120-6C116 4 108 8 100 8C80 22 30 24 8 12C2 9 0 5 0 0Z","#bfe9ff",'opacity=".55"')}${S("M12 10Q45 18 78 8M20 14Q45 20 70 13","#fff",1)}<circle cx="18" cy="-1" r="2" fill="#fff"/></g></g>`
+  +`<g class="sc-fly" style="animation-duration:22s"><g transform="translate(120 55) scale(-1 1)">${P("M0 0C18-22 62-20 82-4C92 2 100-2 108-12C108-4 112-2 120-6C116 4 108 8 100 8C80 22 30 24 8 12C2 9 0 5 0 0Z","#bfe9ff",'opacity=".55"')}${S("M12 10Q45 18 78 8M20 14Q45 20 70 13","#fff",1)}<circle cx="18" cy="-1" r="2" fill="#fff"/></g></g>`
   +P("M0 152C60 140 90 112 130 120S200 160 250 150S330 128 390 142S480 100 520 110S580 140 600 136V190H0Z","#050d18")+S("M112 126L130 120L146 127M500 115L520 110L538 119","#cfe9ff",3));
 };
 })();
