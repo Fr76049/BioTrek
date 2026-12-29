@@ -9815,7 +9815,7 @@ header nav{overflow:visible}
 .bt-who{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .bt-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--leaf);display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
 .photo-card .bt-avatar{width:34px;aspect-ratio:1}
-.bt-banner{height:170px;border-radius:14px;background:linear-gradient(135deg,#183d32,#91a982) center/cover}
+.bt-banner{position:relative;overflow:hidden;height:170px;border-radius:14px;background:linear-gradient(135deg,#183d32,#91a982) center/cover}
 .bt-head{display:flex;gap:14px;align-items:flex-end;margin:-36px 0 12px 16px}
 .bt-head .bt-avatar{width:84px;height:84px;font-size:2rem;border:4px solid #fff}
 .bt-comments{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
@@ -9835,6 +9835,7 @@ header nav{overflow:visible}
 .bt-leaf{position:absolute;top:-24px;font-size:1.1rem;animation:bt-fall 9s linear infinite;pointer-events:none}
 @keyframes bt-fall{to{transform:translate(30px,230px) rotate(320deg)}}
 .bt-portrait{position:relative;width:104px;margin:-58px auto 8px;z-index:2}
+.bt-profile .bt-banner{height:190px}
 .bt-portrait .bt-avatar{width:104px;height:104px;font-size:2.4rem;box-shadow:0 6px 18px #0004;transition:transform .25s}
 .bt-portrait:hover>.bt-avatar{transform:scale(1.05)}
 .bt-pen{position:absolute;right:-4px;bottom:-4px;width:38px;height:38px;border-radius:50%;border:3px solid #fff;background:linear-gradient(135deg,#e6ae55,#c4852d);cursor:pointer;font-size:1rem;line-height:1;box-shadow:0 3px 8px #0005;transition:transform .2s}
@@ -9868,7 +9869,7 @@ header nav{overflow:visible}
 .fr-glacier{--a:#4fb4d8;--b:#e8fbff}
 .fr-or{--a:#b8860b;--b:#ffe58a}
 .fr-lave,.fr-or{animation:bt-glow 2.6s ease-in-out infinite alternate}
-.bt-fx{position:absolute;font-size:1.1rem;pointer-events:none;animation:bt-drift 5s ease-in-out infinite alternate}
+.bt-fx{position:absolute;font-size:1.1rem;pointer-events:none;animation:bt-drift 5s ease-in-out infinite alternate;z-index:7}
 @keyframes bt-drift{from{transform:translate(0,0);opacity:.35}to{transform:translate(26px,34px) rotate(25deg);opacity:1}}
 .bt-reward{font-size:2rem;margin:14px 0}
 .bt-share summary{cursor:pointer;font-weight:700;font-size:1.05rem}
@@ -9879,15 +9880,25 @@ header nav{overflow:visible}
 .bt-ring{position:relative;display:inline-grid;place-items:center;flex:none;margin:12px;vertical-align:middle;line-height:0}
 .bt-ring>.bt-avatar{line-height:1}
 .bt-ring>.bt-avatar[class*="fr-"]{box-shadow:0 0 0 2px var(--b),0 0 12px var(--a)!important;margin:0;animation:none}
-.bt-ring>svg{position:absolute;left:-20%;top:-20%;width:140%;height:140%;overflow:visible;pointer-events:none;z-index:1}
+.bt-ring>svg{position:absolute;left:-30%;top:-30%;width:160%;height:160%;overflow:visible;pointer-events:none;z-index:1}
 .bt-ring svg *{vector-effect:none}
 .bt-who .bt-ring{margin:7px}
 .bt-portrait .bt-ring{margin:0;display:grid;width:104px}
 .bt-profile .bt-banner{z-index:0;isolation:isolate}
-.bt-profile .bt-portrait{z-index:4;margin-bottom:34px}
+.bt-profile .bt-portrait{z-index:6;margin-bottom:34px}
 .bt-quest .bt-ring{margin:18px auto;display:grid;width:60px}
 .bt-portrait .bt-pen{z-index:3}
 .fr-unique{--a:#1f7a4d;--b:#d9f7a6}
+.fr-randonneur{--a:#3f6e91;--b:#ffe37a}
+@keyframes rd-scroll{from{transform:translateX(0)}to{transform:translateX(-19px)}}
+@keyframes rd-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+@keyframes rd-step{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-16deg)}}
+.fr-randonneur .rd-orbit{animation:rd-orbit 14s linear infinite;transform-origin:center}
+@keyframes rd-orbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.fr-randonneur .rd-walk{animation:rd-bob .55s ease-in-out infinite}
+.fr-randonneur .rd-leg-a{transform-box:fill-box;transform-origin:top center;animation:rd-step .55s ease-in-out infinite}
+.fr-randonneur .rd-leg-b{transform-box:fill-box;transform-origin:top center;animation:rd-step .55s ease-in-out infinite reverse}
+.fr-randonneur{animation:bt-glow 3.2s ease-in-out infinite alternate}
 .k-spin{animation:k-spin 14s linear infinite}
 .k-back{animation:k-spin 9s linear infinite reverse}
 .k-pulse{animation:k-pulse 2.4s ease-in-out infinite}
@@ -9905,7 +9916,7 @@ header nav{overflow:visible}
 .r-commun{background:#5f6b64}.r-rare{background:#1f6fb2}.r-epique{background:#7a3fb0}.r-legendaire{background:#9a6400}.r-unique{background:#14603b}
 .bt-quest{border:2px solid #d5ddd7}
 .bt-quest.q-rare{border-color:#1f6fb2}.bt-quest.q-epique{border-color:#7a3fb0}.bt-quest.q-legendaire{border-color:#c48a12;box-shadow:0 0 16px #e6ae5588}
-.bt-season{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.bt-season{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
 .bt-season i{position:absolute;top:-8%;font-style:normal;line-height:1;margin:0;padding:0;animation:s-fall linear infinite}
 .bt-season svg{position:absolute;left:0;bottom:-1px;width:100%;height:22%;max-height:34px}
 .s-hiver i{background:#fff;border-radius:50%;box-shadow:0 0 4px #fff,0 0 2px #7aa}
@@ -10055,6 +10066,7 @@ const ART={
 };
 ART.gardien=()=>circle(54,"#14362a",7)+circle(59,"#e9d9a8",2)+`<g class="k-spin">${turn(12,i=>i%3?leaf(i%2?"#6fbf73":"#a8e063",i):star(0,-63,.9,"#ffe9a8",i*.2))}</g><g class="k-back">${circle(54,"#8fd19e",2,'class="k-dash"')}</g>`;
 window.BT_ART=ART;
+window.BT_NAMES=NAMES;window.BT_RARITY=RARITY;window.BT_RLABEL=RLABEL;window.BT_IS_OWNER=id=>isOwner(id===undefined?user?.id:id);
 window.BT_DB=async()=>(await connect())?{db,user}:null;
 window.BT_CHALLENGES=async()=>{
   if(!await connect()||!user)return null;
@@ -10062,11 +10074,13 @@ window.BT_CHALLENGES=async()=>{
   if(error||!data)return null;
   return {user:id,won:data.filter(q=>q.unlocked).map(q=>({key:[q.period,q.reward,q.ends_at].join("|"),name:EFFECTS[q.reward]?`Effet ${EFFECTS[q.reward][0]}`:`Contour ${NAMES[q.reward]||""}`}))};
 };
-const ring=(id,html)=>ART[id]?`<span class="bt-ring">${html}<svg viewBox="-70 -70 140 140" aria-hidden="true">${ART[id]()}</svg></span>`:html;
+const ring=(id,html)=>ART[id]?`<span class="bt-ring">${html}<svg viewBox="-76 -76 152 152" aria-hidden="true">${ART[id]()}</svg></span>`:html;
 const isOwner=id=>Boolean(id)&&(cfg.OWNER_ID?id===cfg.OWNER_ID:(isMod&&id===user?.id));
 // le contour unique ne vient jamais de la base : il est réservé à ton identifiant
 const followedNames=()=>{try{return new Set(JSON.parse(localStorage.getItem("biotrek_following_v1")||"[]"));}catch(e){return new Set();}};
-const frameOf=p=>{if(p?.username&&followedNames().has(p.username)&&!isOwner(p?.id))return "suivi";return p?.frame&&p.frame!=="unique"&&ART[p.frame]?p.frame:(isOwner(p?.id)?"unique":"");};
+const ownerPick=()=>{try{return localStorage.getItem("biotrek_owner_frame")||"";}catch(e){return "";}};
+const ownerFx=()=>{try{return localStorage.getItem("biotrek_owner_effect")||"";}catch(e){return "";}};
+const frameOf=p=>{if(p?.frame==="none")return "";if(p?.username&&followedNames().has(p.username)&&!isOwner(p?.id))return "suivi";const pick=isOwner(p?.id)?ownerPick():(ownerPick()==="randonneur"?"randonneur":"");if(pick&&ART[pick])return pick;return p?.frame&&p.frame!=="unique"&&ART[p.frame]?p.frame:(p?.frame==="unique"||isOwner(p?.id)?"unique":"");};
 const avatar=p=>{const f=frameOf(p),c=f?` fr-${f}`:"";return ring(f,p?.avatar_path?`<img class="bt-avatar${c}" src="${esc(imageUrl(p.avatar_path))}" alt="">`:`<span class="bt-avatar${c}" aria-hidden="true">${esc((p?.username||"?")[0].toUpperCase())}</span>`);};
 /* ----- saisons (dates astronomiques, hémisphère nord ou sud selon le fuseau) ----- */
 function season(){
@@ -10164,6 +10178,7 @@ function renderAccount(){
 /* ----- profil ----- */
 const FRAMES={feuille:"Feuillage",riviere:"Rivière",soleil:"Soleil",sommet:"Sommet enneigé",aurore:"Aurore",etoiles:"Nuit étoilée",corail:"Corail",lave:"Lave",glacier:"Glacier",or:"Or",gardien:"Gardien du vivant"};
 const EFFECTS={fx_neige:["Neige","❄️"],fx_lucioles:["Lucioles","✨"],fx_papillons:["Papillons","🦋"],fx_etoiles:["Étoiles","⭐"]};
+window.BT_EFFECTS=EFFECTS;
 async function renderProfile(){
   const mine=(await db.from("posts").select("id,image_path,caption,status,likes(count)").eq("author",user.id).order("created_at",{ascending:false})).data||[];
   const won=((await db.from("unlocked_frames").select("frame")).data||[]).map(f=>f.frame),owned=won.filter(f=>FRAMES[f]),effects=won.filter(f=>EFFECTS[f]);
@@ -10172,8 +10187,8 @@ async function renderProfile(){
   const byRarity=(a,b)=>RORDER.indexOf(RARITY[a])-RORDER.indexOf(RARITY[b]);
   if(isOwner(user.id)&&!effects.includes("fx_proprio"))effects.push("fx_proprio");
   owned.sort(byRarity);effects.sort(byRarity);
-  const leaves=seasonLayer()+(icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):"");
-  profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner"${banner}>${leaves}${sceneOf(profile)}</div>
+  const leaves=seasonLayer()+(icons?Array.from({length:12},(_,i)=>{const L=[5,18,31,44,57,70,83,96,12,38,64,88][i],T=[6,13,9,20,7,15,11,17,30,34,28,36][i];return `<span class="bt-fx" aria-hidden="true" style="left:${L}%;top:${T}%;animation-delay:-${i*1.1}s">${icons}</span>`;}).join(""):"");
+  profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner${profile.banner_path?" has-photo":""}"${banner}>${leaves}${sceneOf(profile)}</div>
   <div class="bt-portrait">${avatar(profile)}<button type="button" class="bt-pen" aria-label="Modifier mon profil" aria-expanded="false" title="Modifier mon profil">✏️</button></div>
   <h3 class="bt-name">${esc(profile.username)}</h3><p class="bt-bio">${esc(profile.bio||"Ajoute une bio avec le crayon ✏️")}</p>
   <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,p)=>n+likeCount(p),0)}</b>❤️ likes</div><div><b>${owned.length+effects.length}/${Object.keys(FRAMES).length+Object.keys(EFFECTS).length}</b>🏆 gagnés</div></div>
@@ -10181,8 +10196,8 @@ async function renderProfile(){
   <label>Bio (300 caractères)<textarea class="field" name="bio" maxlength="300">${esc(profile.bio)}</textarea></label>
   <label>Photo de profil<input class="field" type="file" name="avatar" accept="image/*"></label>
   <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
-  <label>Contour<select class="field" name="frame"><option value="">${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${owned.map(f=>`<option value="${f}"${profile.frame===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
-  <label>Effet de bannière<select class="field" name="effect"><option value="">Saison seule</option>${effects.map(f=>`<option value="${f}"${profile.effect===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
+  <label>Contour<select class="field" name="frame"><option value="unique"${!(isOwner(user.id)?ownerPick():profile.frame)?" selected":""}>${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${isOwner(user.id)?`<option value="none"${profile.frame==="none"?" selected":""}>Aucun contour</option>`:""}${(isOwner(user.id)?Object.keys(NAMES).filter(k=>ART[k]&&!EFFECTS[k]&&k!=="unique"):[...owned,...(ART.randonneur?["randonneur"]:[])]).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerPick():profile.frame)===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
+  <label>Effet de bannière<select class="field" name="effect"><option value="">Saison seule</option>${(isOwner(user.id)?Object.keys(EFFECTS):effects).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerFx():profile.effect)===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
   <div class="panel extra"><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
   const pen=profileBox.querySelector(".bt-pen");
@@ -10192,6 +10207,20 @@ async function renderProfile(){
     e.preventDefault();const button=form.querySelector("button");button.disabled=true;status.textContent="Enregistrement…";
     try{
       const change={username:form.username.value,bio:form.bio.value.trim(),frame:form.frame.value||null,effect:form.effect.value||null},old=[];
+      // si le fondateur choisit un contour/effet qu'il n'a pas débloqué, on ne l'envoie pas à la base
+      // (un trigger serveur le refuserait) : on le garde en local.
+      if(isOwner(user.id)||change.frame==="randonneur"){
+        // pour le fondateur : le contour et l'effet ne partent jamais en base (le serveur
+        // n'accepte que les récompenses gagnées) → on les garde sur l'appareil.
+        const fr=change.frame,ef=change.effect;
+        if(fr&&fr!=="none"&&fr!=="unique"){try{localStorage.setItem("biotrek_owner_frame",fr);}catch(e){}}
+        else{try{localStorage.removeItem("biotrek_owner_frame");}catch(e){}}
+        if(ef){try{localStorage.setItem("biotrek_owner_effect",ef);}catch(e){}}
+        else{try{localStorage.removeItem("biotrek_owner_effect");}catch(e){}}
+        change.frame=null;change.effect=null;
+      }
+      // le contour "unique" ne va pas en base : il reste porté par l'identifiant
+      if(change.frame==="unique")change.frame=null;
       for(const [name,key,max] of [["avatar","avatar_path",400],["banner","banner_path",1600]])
         if(form[name].files[0]){change[key]=await upload(form[name].files[0],max);if(profile[key])old.push(profile[key]);}
       const {data,error}=await db.from("profiles").update(change).eq("id",user.id).select().single();
@@ -10217,8 +10246,8 @@ async function openMember(username){
   if(asked!==memberAsked)return;
   const banner=p?.banner_path?` style="background-image:url('${esc(imageUrl(p.banner_path))}')"`:"";
   const icons=EFFECTS[p?.effect]?.[1];
-  const fx=icons?Array.from({length:8},(_,i)=>`<span class="bt-fx" aria-hidden="true" style="left:${5+i*12}%;top:${10+(i*37)%65}%;animation-delay:-${i*1.3}s">${icons}</span>`).join(""):"";
-  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner"${banner}>${seasonLayer()}${fx}${sceneOf(p)}</div>
+  const fx=icons?Array.from({length:12},(_,i)=>{const L=[5,18,31,44,57,70,83,96,12,38,64,88][i],T=[6,13,9,20,7,15,11,17,30,34,28,36][i];return `<span class="bt-fx" aria-hidden="true" style="left:${L}%;top:${T}%;animation-delay:-${i*1.1}s">${icons}</span>`;}).join(""):"";
+  memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner${p.banner_path?" has-photo":""}"${banner}>${seasonLayer()}${fx}${sceneOf(p)}</div>
     <div class="bt-portrait">${avatar(p)}</div><h3 class="bt-name">${esc(p.username)}</h3><div class="bt-follow" style="text-align:center"></div><p class="bt-bio">${esc(p.bio||"Pas encore de bio.")}</p>
     <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,x)=>n+likeCount(x),0)}</b>❤️ likes</div></div></div>
     <div class="panel extra"><h3>Ses photos</h3><div class="photo-grid">${mine.map(x=>`<figure class="photo-card"><img src="${esc(imageUrl(x.image_path))}" alt="" loading="lazy"><figcaption>${esc(x.caption)}</figcaption></figure>`).join("")||"Aucune photo pour le moment."}</div></div>`)+'<button type="button" class="reset-map" data-back>← Retour</button>';
@@ -10239,13 +10268,25 @@ const ciel=(a,b,u)=>`<defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"
 const etoiles=n=>many(n,i=>`<circle class="sc-twinkle" style="animation-delay:-${i*.37}s" cx="${(i*97)%600}" cy="${(i*53)%100}" r="${1+i%3*.5}" fill="#fff6c8"/>`);
 const SCENES={
   fx_foret:()=>svg(ciel("#bfe6d0","#f6e7b0","scf")+many(9,i=>sapin(20+i*70,80+i%3*18,"#5d9b78",i))+many(8,i=>sapin(55+i*74,62+i%2*20,"#1f5a3f",i+3))+many(14,i=>`<ellipse class="sc-fall" style="animation-delay:-${i*.7}s" cx="${(i*83)%600}" cy="-8" rx="4" ry="2.5" fill="${i%2?"#e9a23b":"#8fbf4d"}"/>`)),
-  fx_rando:()=>svg(ciel("#8ec9ee","#ffe3b8","scr")+`<circle class="sc-glow" cx="500" cy="45" r="24" fill="#ffd15c"/><path d="M0 150L110 60L190 130L300 45L420 135L500 85L600 150V190H0Z" fill="#6f8fa6"/><path d="M280 61L300 45L322 63L306 58L298 66Z" fill="#fff"/><path d="M0 165Q150 135 300 165T600 160V190H0Z" fill="#3f7d4f"/><g class="sc-walk"><g transform="translate(0 132)" stroke="#2b1d12" stroke-width="4" stroke-linecap="round" fill="none"><circle cx="2" cy="0" r="6" fill="#2b1d12"/><rect x="-11" y="7" width="9" height="15" rx="3" fill="#d4562f" stroke="none"/><path d="M0 8V24"/><path class="sc-leg" d="M0 24L-7 39"/><path class="sc-leg b" d="M0 24L7 39"/><path d="M0 12L10 19M10 17L15 39" stroke-width="2.5"/></g></g>`),
   fx_feu:()=>svg(ciel("#101a3d","#3b2a4f","scc")+etoiles(30)+many(4,i=>sapin(30+i*45,95-i*12,"#0b1f1a",i))+many(4,i=>sapin(440+i*48,60+i*12,"#0b1f1a",i))+`<path d="M0 172H600V190H0Z" fill="#14261d"/><path d="M225 176L265 122L305 176Z" fill="#d98a3d"/><path d="M265 122L252 176H278Z" fill="#5a3216"/><circle class="sc-glow" cx="345" cy="165" r="30" fill="#ff8c2e" opacity=".3"/><path class="sc-flame" d="M345 140Q364 162 354 174H336Q328 160 345 140Z" fill="#ff7a1f"/><path class="sc-flame" d="M346 154Q355 166 350 174H341Q337 166 346 154Z" fill="#ffd23f"/><path d="M328 172L362 180M362 172L328 180" stroke="#6b3f1f" stroke-width="5" stroke-linecap="round"/>`+many(8,i=>`<circle class="sc-spark" style="animation-delay:-${i*.4}s" cx="${336+i*3}" cy="145" r="1.8" fill="#ffd23f"/>`)),
   fx_envol:()=>svg(ciel("#5b3a78","#ffab6b","sce")+`<circle cx="300" cy="150" r="55" fill="#ffd27a"/><path d="M0 150Q140 120 300 155T600 140V190H0Z" fill="#4b2e55"/><path d="M0 172Q200 150 400 175T600 168V190H0Z" fill="#2a1a35"/>`+many(7,i=>`<g class="sc-fly" style="animation-delay:-${i*1.3}s"><path class="sc-wing" transform="translate(0 ${30+(i*29)%70})" d="M-12 0Q-6-9 0 0Q6-9 12 0" fill="none" stroke="#1d1028" stroke-width="3" stroke-linecap="round"/></g>`)),
   fx_nuit:()=>svg(ciel("#050b24","#1d3b63","scn")+etoiles(45)+`<circle class="sc-glow" cx="490" cy="48" r="23" fill="#f7f1d0"/><circle cx="501" cy="41" r="20" fill="#0d1a3c"/>`+many(3,i=>`<path class="sc-shoot" style="animation-delay:-${i*2.1}s" d="M${180+i*170} ${10+i*14}l45-18" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`)+many(12,i=>sapin(10+i*55,45+(i*31)%40,"#06121a",i)))
 };
-[["fx_foret","Forêt vivante","epique"],["fx_rando","Le randonneur","legendaire"],["fx_feu","Feu de camp","epique"],["fx_envol","Grand envol","epique"],["fx_nuit","Étoiles filantes","legendaire"],["fx_proprio","Aurore du fondateur","unique"]].forEach(([id,nom,r])=>{EFFECTS[id]=[nom,""];RARITY[id]=r;});
-const sceneOf=p=>p?.effect==="fx_proprio"?(isOwner(p.id)?OWNER_FX:""):SCENES[p?.effect]?.()||"";
+[["fx_foret","Forêt vivante","epique"],["fx_feu","Feu de camp","epique"],["fx_envol","Grand envol","epique"],["fx_nuit","Étoiles filantes","legendaire"],["fx_proprio","Aurore du fondateur","unique"]].forEach(([id,nom,r])=>{EFFECTS[id]=[nom,""];RARITY[id]=r;});
+/* le randonneur n'est pas un effet de bannière : c'est un contour animé de photo de profil */
+NAMES.randonneur="Le randonneur";RARITY.randonneur="legendaire";FRAMES.randonneur=NAMES.randonneur;
+ART.randonneur=()=>`<g class="rd-orbit">`
+  +circle(56,"#3f6e91",7,'stroke-dasharray="6 10"')
+  +`<g transform="translate(0 -64)"><g class="rd-walk"><circle cx="0" cy="-30" r="7" fill="#f6e7c8"/><path d="M0 -23V-8" stroke="#f6e7c8" stroke-width="4" stroke-linecap="round"/><path class="rd-leg-a" d="M0 -8L-7 8" stroke="#f6e7c8" stroke-width="3.2" stroke-linecap="round" fill="none"/><path class="rd-leg-b" d="M0 -8L7 8" stroke="#f6e7c8" stroke-width="3.2" stroke-linecap="round" fill="none"/><path class="rd-arm" d="M0 -18L-10 -4" stroke="#f6e7c8" stroke-width="2.8" stroke-linecap="round" fill="none"/><path class="rd-arm2" d="M0 -18L10 -4" stroke="#f6e7c8" stroke-width="2.8" stroke-linecap="round" fill="none"/><path d="M-10 -4L-12 12" stroke="#ffd15c" stroke-width="2" stroke-linecap="round"/><path d="M10 -4L12 12" stroke="#ffd15c" stroke-width="2" stroke-linecap="round"/></g></g>`
+  +`</g>`
+  +circle(60,"#8ec9ee",1.5);
+const sceneOf=p=>{
+  const pick=isOwner(p?.id)?ownerFx():"";
+  if(pick==="fx_proprio")return OWNER_FX;
+  if(pick&&SCENES[pick])return SCENES[pick]();
+  if(p?.effect==="fx_proprio")return isOwner(p.id)?OWNER_FX:"";
+  return SCENES[p?.effect]?.()||"";
+};
 let syncing=false;
 async function syncRewards(){
   if(syncing||!user||!db||document.hidden)return;syncing=true;
@@ -10282,6 +10323,12 @@ async function renderQuests(){
   questBox.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{
     const reward=b.dataset.r;
     const res=await db.from("profiles").update({[EFFECTS[reward]?"effect":"frame"]:reward}).eq("id",user.id).select().single();
+    if(res.error&&isOwner(user.id)){
+      // le serveur refuse un contour non gagné : le fondateur le porte quand même, en local
+      try{EFFECTS[reward]?localStorage.setItem("biotrek_owner_effect",reward):localStorage.setItem("biotrek_owner_frame",reward);}catch(e){}
+      toast("👑 Réservé au fondateur : activé sur cet appareil.",3200);
+      renderQuests();return;
+    }
     if(fail(res.error))return;profile=res.data;renderQuests();
   });
 }
@@ -10314,7 +10361,7 @@ async function renderFeed(){
   posts=data;
   liked=new Set(user&&posts.length?(await db.from("likes").select("post_id").eq("user_id",user.id).in("post_id",posts.map(p=>p.id))).data?.map(l=>l.post_id):[]);
   if(!posts.length){target.innerHTML='<div class="panel"><p>Aucune photo pour le moment. Publie la première !</p></div>';return;}
-  if(view==="swipe")return renderSwipe(target);
+  if(view==="swipe")return renderSwipe(target,window.BT_SWIPE_START||"");
   const grid=make('<div class="photo-grid"></div>');grid.append(...posts.map(card));target.replaceChildren(grid);
 }
 const likeCount=p=>p.likes?.[0]?.count||0,commentCount=p=>p.comments?.[0]?.count||0;
@@ -10370,14 +10417,15 @@ async function loadComments(post,box){
 }
 
 /* ----- swipe plein écran ----- */
+window.BT_REEL_AT=post=>{if(!post||!posts.some(p=>p.id===post.id))return false;window.BT_SWIPE_START=post.id;view="swipe";const t=el("btFeed");if(t)renderSwipe(t,post.id);return true;};
 const closeReel=()=>{document.querySelector(".bt-reel")?.remove();document.body.style.overflow="";};
-function renderSwipe(target){
+function renderSwipe(target,startId){
   closeReel();target.replaceChildren();
   const reel=make('<div class="bt-reel" role="dialog" aria-label="Photos en plein écran"><button type="button" class="bt-reel-x" aria-label="Fermer">×</button><div class="bt-reel-list"></div></div>');
   const quit=()=>{closeReel();view="grid";renderFeed();};
   reel.querySelector(".bt-reel-x").onclick=quit;
   posts.forEach(post=>{
-    const slide=make(`<section><img src="${esc(imageUrl(post.image_path))}" alt="${esc(post.caption||"Photo")}" loading="lazy"><div class="bt-reel-text"><b>${esc(post.profiles?.username||"")}</b><p>${esc(post.caption)}</p>${post.place?`<p>📍 ${esc(post.place)}</p>`:""}<button type="button" class="bt-link">Signaler</button></div><div class="bt-reel-side"><button type="button" data-a="who" aria-label="Voir le profil">${avatar({...post.profiles,id:post.author})}</button><button type="button" data-a="like"></button><button type="button" data-a="com" aria-label="Commenter">💬<small>${commentCount(post)}</small></button><button type="button" data-a="share" aria-label="Partager">↗️<small>Partager</small></button></div><div class="bt-reel-sheet bt-comments" hidden><button type="button" class="bt-link">Fermer les commentaires</button><div></div></div></section>`);
+    const slide=make(`<section><img src="${esc(imageUrl(post.image_path))}" alt="${esc(post.caption||"Photo")}" loading="lazy"><div class="bt-reel-text"><b>${esc(post.profiles?.username||"")}</b><p>${esc(post.caption)}</p>${post.place?`<p>📍 ${esc(post.place)}</p>`:""}<button type="button" class="bt-link">Signaler</button></div><div class="bt-reel-side"><button type="button" data-a="who" aria-label="Voir le profil">${avatar({...post.profiles,id:post.author})}</button><button type="button" data-a="like"></button><button type="button" data-a="com" aria-label="Commenter">💬<small>${commentCount(post)}</small></button><button type="button" data-a="share" aria-label="Partager"><svg class="bt-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M10 4.5l7.5 7.5-7.5 7.5" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg><small>Partager</small></button></div><div class="bt-reel-sheet bt-comments" hidden><button type="button" class="bt-link">Fermer les commentaires</button><div></div></div></section>`);
     const q=x=>slide.querySelector(x),like=q('[data-a="like"]'),sheet=q(".bt-reel-sheet");
     const paint=()=>{like.innerHTML=`${liked.has(post.id)?"❤️":"🤍"}<small>${likeCount(post)}</small>`;like.setAttribute("aria-label","J’aime");};paint();
     const login=()=>{closeReel();view="grid";needLogin();};
@@ -10393,6 +10441,11 @@ function renderSwipe(target){
     reel.lastElementChild.append(slide);
   });
   document.body.append(reel);document.body.style.overflow="hidden";
+  window.BT_SWIPE_START="";
+  if(startId){
+    const i=posts.findIndex(x=>x.id===startId),list=reel.querySelector(".bt-reel-list");
+    if(i>0&&list){requestAnimationFrame(()=>{list.scrollTop=list.clientHeight*i;});}
+  }
 }
 
 /* ----- modération ----- */
@@ -11151,7 +11204,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .bt-reel-x{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:12px;z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:#0008;color:#fff;font-size:1.6rem;cursor:pointer}
 .bt-reel-text{position:absolute;left:14px;right:90px;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-shadow:0 1px 6px #000}.bt-reel-text p{margin:4px 0}.bt-reel-text .bt-link{color:#ddd}
 .bt-reel-side{position:absolute;right:10px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:16px;justify-items:center}
-.bt-reel-side button{border:0;background:none;color:#fff;font-size:1.9rem;cursor:pointer;display:grid;justify-items:center;text-shadow:0 1px 6px #000}.bt-reel-side small{font-size:.75rem}.bt-reel-side .bt-avatar{width:48px;height:48px}
+.bt-reel-side button{border:0;background:none;color:#fff;font-size:1.9rem;cursor:pointer;display:grid;justify-items:center;text-shadow:0 1px 6px #000}.bt-reel-side small{font-size:.75rem;color:#fff;font-weight:600;letter-spacing:.01em}.bt-reel-side button[data-a="share"] small{color:#fff}
+.bt-reel-side button[data-a="share"],.bt-reel-side button[data-a="com"],.bt-reel-side button[data-a="like"]{font-size:1.9rem;line-height:1}
+.bt-reel-side button[data-a="share"]{color:#fff}
+.bt-reel-side .bt-arrow{width:34px;height:34px;display:block}.bt-reel-side .bt-avatar{width:48px;height:48px}
 .bt-reel-sheet{position:absolute;left:0;right:0;bottom:0;max-height:60%;overflow:auto;background:#14241c;color:#f3ecd4;padding:14px;border-radius:18px 18px 0 0;z-index:2}.bt-reel-sheet .bt-link{color:#f4d67e}
 .bt-view{overflow:auto;background:#0f1a14;padding:64px 16px 32px}.bt-view>div{max-width:720px;margin:auto}.bt-view img{width:100%;border-radius:16px}.bt-view p{font-size:1.05rem;line-height:1.6;overflow-wrap:anywhere}
 .bt-mine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,#f4d67e00,#f4d67e66,#4fe0b055,#8a4fd044,#f4d67e00);background-size:300% 100%;animation:bt-aurora 7s linear infinite}
@@ -11161,7 +11217,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #carte .maphint,#carte #countryName,#carte #hikeButton:disabled{color:#10291c!important;background:#fff!important;opacity:1!important;text-shadow:none!important;font-weight:600;border:1px solid #2f6b4a!important}
 #carte .maphint,#carte #countryName{padding:8px 12px;border-radius:10px}#carte .maphint:empty{display:none}#carte .map-controls{margin-top:12px;gap:10px}
 html.bt-dark #carte .maphint,html.bt-dark #carte #countryName,html.bt-dark #carte #hikeButton:disabled{color:#f6f1dc!important;background:#17211d!important;border-color:#e9d9a8!important}
-.bt-scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bt-scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.bt-banner.has-photo .bt-scene{opacity:.35;mix-blend-mode:screen}
 body.bt-nofx .bt-scene,body.bt-nofx .bt-mine{display:none}
 .sc-sway{animation:sc-sway 4s ease-in-out infinite alternate;transform-origin:0 0}@keyframes sc-sway{from{transform:skewX(-2deg)}to{transform:skewX(2deg)}}
 .sc-fall{animation:sc-fall 7s linear infinite}@keyframes sc-fall{to{transform:translate(40px,210px)}}
@@ -11191,10 +11248,79 @@ document.addEventListener("click",async e=>{
   const path=img.src.split("/media/")[1],post=path&&await find("image_path",decodeURIComponent(path));
   show(img.src,post?post.caption:img.closest("figure").querySelector("figcaption")?.innerText,post?.place,post?.profiles?.username);
 });
-// lien partagé : #photo-<identifiant>
+// lien partagé : #photo-<identifiant> → ouvre le swipe (reel) directement sur la photo
 const id=location.hash.startsWith("#photo-")&&location.hash.slice(7);
-if(id)setTimeout(async()=>{const p=await find("id",id),a=p&&await window.BT_DB();if(p)show(a.db.storage.from("media").getPublicUrl(p.image_path).data.publicUrl,p.caption,p.place,p.profiles?.username);},1500);
+if(id)setTimeout(async()=>{
+  const p=await find("id",id),a=p&&await window.BT_DB();if(!p)return;
+  const url=a.db.storage.from("media").getPublicUrl(p.image_path).data.publicUrl;
+  // si le fil est chargé, on ouvre le reel positionné sur cette photo
+  if(typeof window.BT_REEL_AT==="function"&&window.BT_REEL_AT(p))return;
+  show(url,p.caption,p.place,p.profiles?.username);
+},1500);
 })();
+</script>
+<script>
+
+/* ================= BioTrek · Atelier du fondateur (contours & effets) ================= */
+(function(){
+"use strict";
+const K="biotrek_owner_frame",KE="biotrek_owner_effect";
+const isOwnerNow=()=>{
+  try{
+    if(typeof window.BT_IS_OWNER==="function"&&window.BT_IS_OWNER())return true;
+    if(typeof isOwner==="function"&&isOwner(user&&user.id))return true;
+    if(localStorage.getItem("biotrek_owner_unlock")==="1")return true;
+  }catch(e){}
+  return false;
+};
+const frames=()=>window.BT_ART||{};
+const names=()=>window.BT_NAMES||{};
+const effs=()=>window.BT_EFFECTS||{};
+const rar=()=>window.BT_RARITY||{};
+const rlbl=()=>window.BT_RLABEL||{};
+function cur(k,d){try{return localStorage.getItem(k)||d||"";}catch(e){return d||"";}}
+function set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}}
+
+try{if(localStorage.getItem("biotrek_owner_frame")||localStorage.getItem("biotrek_owner_effect"))localStorage.setItem("biotrek_owner_unlock","1");}catch(e){}
+function build(){
+  const sec=document.getElementById("parametres");if(!sec)return;
+  let box=document.getElementById("btOwnerBox");
+  if(box){box.remove();}
+  const body=sec.querySelector(".bt-body")||sec;
+  if(!isOwnerNow()){return;}
+  box=document.createElement("div");box.id="btOwnerBox";box.className="bt-settings";box.dataset.notr="1";
+  const F=Object.keys(frames()).filter(k=>k!=="suivi");
+  const E=Object.keys(effs());
+  const FOPTS=F.filter(k=>!effs()[k]&&k!=="unique");
+  box.innerHTML=`<h3 style="color:var(--moss);margin-top:18px">👑 Contours et effets (fondateur)</h3>
+    <p style="font-size:.86rem;opacity:.8">Tu peux porter n'importe quel contour ou effet du site, même sans l'avoir débloqué. Choisir ici remplace ton choix du profil.</p>
+    <label>Contour<select class="field" id="btOwnerFrame">
+      <option value="">Esprit de la forêt (unique)</option>
+      <option value="none">Aucun contour</option>
+      ${FOPTS.map(k=>`<option value="${k}"${cur(K)===k?" selected":""}>${(names()[k]||k)} (${rlbl()[rar()[k]]||rar()[k]||""})</option>`).join("")}
+    </select></label>
+    <label>Effet de bannière<select class="field" id="btOwnerEffect">
+      <option value="">Saison seule</option>
+      ${E.map(k=>`<option value="${k}"${cur(KE)===k?" selected":""}>${(effs()[k]&&effs()[k][0])||k} (${rlbl()[rar()[k]]||rar()[k]||""})</option>`).join("")}
+    </select></label>
+    <p><button type="button" class="reset-map" id="btOwnerReset">Tout retirer (revenir au contour unique)</button></p>
+    <p class="gbif-status" id="btOwnerMsg" role="status"></p>
+    <p style="font-size:.8rem;opacity:.7">Cet atelier est local à cet appareil : le serveur ne connaît pas ces choix.</p>`;
+  body.append(box);
+  const refresh=()=>{try{window.BT_RENDER_BOOK&&window.BT_RENDER_BOOK();if(window.renderProfile&&document.getElementById("profil")&&!document.getElementById("profil").classList.contains("hidden"))window.renderProfile();}catch(e){}};
+  const f=box.querySelector("#btOwnerFrame"),e=box.querySelector("#btOwnerEffect"),m=box.querySelector("#btOwnerMsg");
+  f.onchange=()=>{set(K,f.value);m.textContent="Contour enregistré : "+(f.value?((names()[f.value]||f.value)):"Esprit de la forêt (unique)");refresh();};
+  e.onchange=()=>{set(KE,e.value);m.textContent="Effet enregistré : "+(e.value?((effs()[e.value]||[e.value])[0]):"Saison seule");refresh();};
+  box.querySelector("#btOwnerReset").onclick=()=>{set(K,"");set(KE,"");f.value="";e.value="";m.textContent="Contour et effet retirés : retour au contour unique.";refresh();};
+}
+window.BT_OWNER_TOOLS={build,force:build,frame:()=>cur(K),effect:()=>cur(KE),isOwner:isOwnerNow,
+  status:()=>({owner:isOwnerNow(),frame:cur(K),effect:cur(KE),unlock:(()=>{try{return localStorage.getItem("biotrek_owner_unlock")||"";}catch(e){return "";}})()}),
+  unlock:code=>{const ok=String(code||"").toLowerCase()==="sylve";if(ok){try{localStorage.setItem("biotrek_owner_unlock","1");}catch(e){}build();}return ok;}};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(build,600));
+else setTimeout(build,600);
+new MutationObserver(()=>{if(document.getElementById("parametres")&&!document.getElementById("btOwnerBox"))setTimeout(build,200);}).observe(document.body,{childList:true,subtree:true});
+})();
+
 </script>
 </body>
 </html>
