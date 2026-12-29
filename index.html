@@ -10226,7 +10226,27 @@ async function renderProfile(){
   <label>Contour<select class="field" name="frame"><option value="unique"${!(isOwner(user.id)?ownerPick():profile.frame)?" selected":""}>${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${isOwner(user.id)?`<option value="none"${profile.frame==="none"?" selected":""}>Aucun contour</option>`:""}${(isOwner(user.id)?Object.keys(NAMES).filter(k=>ART[k]&&!EFFECTS[k]&&k!=="unique"):[...owned,...(ART.randonneur?["randonneur"]:[])]).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerPick():profile.frame)===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <label>Effet de bannière<select class="field" name="effect"><option value="">❄️ Neige et décor de saison</option>${(isOwner(user.id)?Object.keys(EFFECTS):effects).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerFx():profile.effect)===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
-  <div class="panel extra"><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
+  <div class="panel extra bt-gallery"><button type="button" class="reset-map bt-likedbtn" aria-pressed="false">❤️ Voir les photos que j’aime</button><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
+  // bascule entre mes publications et les photos que j'ai aimées
+  const gallery=profileBox.querySelector(".bt-gallery"),toggle=gallery.querySelector(".bt-likedbtn"),title=gallery.querySelector("h3"),grid=gallery.querySelector(".photo-grid");
+  const ownTitle=title.textContent,ownCards=Array.from(grid.childNodes);
+  let showLiked=false,asked=0;
+  toggle.onclick=async()=>{
+    showLiked=!showLiked;const turn=++asked;
+    toggle.setAttribute("aria-pressed",String(showLiked));
+    toggle.textContent=showLiked?"📸 Voir mes publications":"❤️ Voir les photos que j’aime";
+    if(!showLiked){title.textContent=ownTitle;grid.replaceChildren(...ownCards);return;}
+    title.textContent="Photos que j’aime";grid.textContent="Chargement…";
+    const likes=await db.from("likes").select("post_id,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
+    const ids=(likes.data||[]).map(l=>l.post_id);
+    const found=!likes.error&&ids.length?await db.from("posts").select("id,image_path,caption,profiles!posts_author_fkey(username)").in("id",ids).eq("status","visible"):{data:[],error:likes.error};
+    if(turn!==asked)return;
+    if(found.error){grid.textContent="Impossible de charger tes photos aimées. Réessaie plus tard.";return;}
+    const list=ids.map(id=>found.data.find(p=>p.id===id)).filter(Boolean);
+    title.textContent=`Photos que j’aime (${list.length})`;
+    grid.innerHTML=list.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="${esc(p.caption||"Photo aimée")}" loading="lazy"><figcaption><button type="button" class="bt-link" data-author="${esc(p.profiles?.username||"")}">${esc(p.profiles?.username||"")}</button><br>${esc(p.caption)}</figcaption></figure>`).join("")||"Tu n’as encore aimé aucune photo.";
+    grid.querySelectorAll("[data-author]").forEach(b=>b.onclick=()=>openMember(b.dataset.author));
+  };
   const pen=profileBox.querySelector(".bt-pen");
   pen.onclick=()=>{const f=profileBox.querySelector("form");f.hidden=!f.hidden;pen.setAttribute("aria-expanded",String(!f.hidden));if(!f.hidden)f.scrollIntoView({behavior:"smooth",block:"nearest"});};
   const form=profileBox.querySelector("form"),status=form.querySelector('[role="status"]');
@@ -11601,5 +11621,6 @@ header nav>button{padding:8px 9px!important;font-size:.8rem!important;white-spac
 }
 @media(max-width:359px){header nav>button{padding:7px 5px!important;font-size:.7rem!important}}
 </style>
+<style>.bt-likedbtn{display:block;margin:0 0 12px}</style>
 </body>
 </html>
