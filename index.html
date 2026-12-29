@@ -9165,7 +9165,7 @@ function renderBook(){
 function photoBadges(){
   const list=read("bt-carnet",[]),names=new Set(list.map(o=>o.name)),of=g=>new Set(list.filter(o=>o.group.startsWith(g)).map(o=>o.name)).size,quiz=read("bt-scores",{});
   return [["premiere","🌱","Première observation","1 espèce",names.size>=1],["curieux","🔎","Curieux","5 espèces",names.size>=5],["naturaliste","🏅","Naturaliste","20 espèces",names.size>=20],["betes","🦊","Ami des bêtes","3 animaux",of("Animaux")>=3],["botaniste","🌿","Botaniste","3 végétaux",of("Végétaux")>=3],["mycologue","🍄","Mycologue","3 champignons",of("Champignons")>=3],["sansfaute","🎯","Sans faute","10/10 à un quiz",Object.values(quiz).some(q=>q.score===q.total&&q.total>=10)]]
-    .concat([["photographe","📷","Photographe","10 photos publiées · effet Forêt vivante"],["bavard","🗨️","Bavard","25 commentaires chez les autres · effet Feu de camp"],["supporter","🤝","Supporter","50 likes donnés · effet Grand envol"],["globe","🧭","Globe-trotteur","10 lieux différents · effet Le randonneur"],["vedette","🌟","Vedette","100 likes reçus · effet Étoiles filantes"],["phenix","🔥","Phénix","LÉGENDAIRE : 500 likes reçus · contour Phénix"],["dragon","🐉","Dragon sylvestre","LÉGENDAIRE : 100 photos publiées dans 30 lieux · contour Dragon"],["boreal","🌌","Veilleur boréal","LÉGENDAIRE : 200 commentaires, 300 likes donnés, 50 jours de publication · effet Aurore boréale"]].map(x=>[...x,read("biotrek_serveur_v1",[]).includes(x[0])]))
+    .concat([["photographe","📷","Photographe","10 photos publiées · effet Forêt vivante"],["bavard","🗨️","Bavard","25 commentaires chez les autres · effet Feu de camp"],["supporter","🤝","Supporter","50 likes donnés · effet Grand envol"],["globe","🧭","Globe-trotteur","10 lieux différents · contour Le randonneur"],["vedette","🌟","Vedette","100 likes reçus · effet Étoiles filantes"],["phenix","🔥","Phénix","LÉGENDAIRE : 500 likes reçus · contour Phénix"],["dragon","🐉","Dragon sylvestre","LÉGENDAIRE : 100 photos publiées dans 30 lieux · contour Dragon"],["boreal","🌌","Veilleur boréal","LÉGENDAIRE : 200 commentaires, 300 likes donnés, 50 jours de publication · effet Aurore boréale"]].map(x=>[...x,read("biotrek_serveur_v1",[]).includes(x[0])]))
     .map(([id,icon,name,goal,ok])=>({id,icon,name,goal,ok}))
     .concat(localStorage.getItem("biotrek_renard")==="1"?[{id:"renard",icon:"🦊",name:"Renard endormi",goal:"LÉGENDAIRE : hommage au Renardeau découvert · contour Renard endormi",ok:true}]:[]);
 }
@@ -10124,7 +10124,8 @@ const isOwner=id=>Boolean(id)&&(cfg.OWNER_ID?id===cfg.OWNER_ID:(isMod&&id===user
 const followedNames=()=>{try{return new Set(JSON.parse(localStorage.getItem("biotrek_following_v1")||"[]"));}catch(e){return new Set();}};
 const ownerPick=()=>{try{return localStorage.getItem("biotrek_owner_frame")||"";}catch(e){return "";}};
 const ownerFx=()=>{try{return localStorage.getItem("biotrek_owner_effect")||"";}catch(e){return "";}};
-const frameOf=p=>{if(user&&p?.id===user.id&&foxWon()&&ownerPick()==="renard")return "renard";if(p?.frame==="none")return "";if(p?.username&&followedNames().has(p.username)&&!isOwner(p?.id))return "suivi";const pick=isOwner(p?.id)?ownerPick():(ownerPick()==="randonneur"?"randonneur":"");if(pick&&ART[pick])return pick;return p?.frame&&p.frame!=="unique"&&ART[p.frame]?p.frame:(p?.frame==="unique"||isOwner(p?.id)?"unique":"");};
+const randoWon=()=>{try{return isOwner(user?.id)||localStorage.getItem("zz_rando:"+user?.id)==="1";}catch(e){return false;}};
+const frameOf=p=>{if(user&&p?.id===user.id&&!isOwner(p.id)&&ownerPick()==="randonneur"&&randoWon())return "randonneur";if(user&&p?.id===user.id&&foxWon()&&ownerPick()==="renard")return "renard";if(p?.frame==="none")return "";if(p?.username&&followedNames().has(p.username)&&!isOwner(p?.id))return "suivi";const pick=isOwner(p?.id)?ownerPick():"";if(pick&&ART[pick])return pick;return p?.frame&&p.frame!=="unique"&&(p.frame!=="randonneur"||isOwner(p?.id))&&ART[p.frame]?p.frame:(p?.frame==="unique"||isOwner(p?.id)?"unique":"");};
 const avatar=p=>{const f=frameOf(p),c=f?` fr-${f}`:"";return ring(f,p?.avatar_path?`<img class="bt-avatar${c}" src="${esc(imageUrl(p.avatar_path))}" alt="">`:`<span class="bt-avatar${c}" aria-hidden="true">${esc((p?.username||"?")[0].toUpperCase())}</span>`);};
 /* ----- saisons (dates astronomiques, hémisphère nord ou sud selon le fuseau) ----- */
 function season(){
@@ -10226,6 +10227,7 @@ window.BT_EFFECTS=EFFECTS;
 async function renderProfile(){
   const mine=(await db.from("posts").select("id,image_path,caption,status,likes(count)").eq("author",user.id).order("created_at",{ascending:false})).data||[];
   const won=((await db.from("unlocked_frames").select("frame")).data||[]).map(f=>f.frame),owned=won.filter(f=>FRAMES[f]),effects=won.filter(f=>EFFECTS[f]);
+  try{won.includes("fx_rando")?localStorage.setItem("zz_rando:"+user.id,"1"):localStorage.removeItem("zz_rando:"+user.id);}catch(e){}
   const banner=profile.banner_path?` style="background-image:url('${esc(imageUrl(profile.banner_path))}')"`:"";
   const icons=EFFECTS[profile.effect]?.[1];
   const byRarity=(a,b)=>RORDER.indexOf(RARITY[a])-RORDER.indexOf(RARITY[b]);
@@ -10241,7 +10243,7 @@ async function renderProfile(){
   <label>Bio (300 caractères)<textarea class="field" name="bio" maxlength="300">${esc(profile.bio)}</textarea></label>
   <label>Photo de profil<input class="field" type="file" name="avatar" accept="image/*"></label>
   <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
-  <label>Contour<select class="field" name="frame"><option value="unique"${!(isOwner(user.id)?ownerPick():profile.frame)?" selected":""}>${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${isOwner(user.id)?`<option value="none"${profile.frame==="none"?" selected":""}>Aucun contour</option>`:""}${(isOwner(user.id)?Object.keys(NAMES).filter(k=>ART[k]&&!EFFECTS[k]&&k!=="unique"):[...owned,...(ART.randonneur?["randonneur"]:[])]).filter(k=>k!=="renard").concat(foxWon()?["renard"]:[]).map(f=>`<option value="${f}"${(isOwner(user.id)||ownerPick()==="renard"?ownerPick():profile.frame)===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
+  <label>Contour<select class="field" name="frame"><option value="unique"${!(isOwner(user.id)?ownerPick():profile.frame)?" selected":""}>${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${isOwner(user.id)?`<option value="none"${profile.frame==="none"?" selected":""}>Aucun contour</option>`:""}${(isOwner(user.id)?Object.keys(NAMES).filter(k=>ART[k]&&!EFFECTS[k]&&k!=="unique"):owned).filter(k=>k!=="renard"&&(k!=="randonneur"||isOwner(user.id))).concat(!isOwner(user.id)&&randoWon()?["randonneur"]:[]).concat(foxWon()?["renard"]:[]).map(f=>`<option value="${f}"${(isOwner(user.id)||["renard","randonneur"].includes(ownerPick())?ownerPick():profile.frame)===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <label>Effet de bannière<select class="field" name="effect"><option value="">❄️ Neige et décor de saison</option>${(isOwner(user.id)?Object.keys(EFFECTS):effects).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerFx():profile.effect)===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
   <div class="panel extra bt-gallery"><button type="button" class="reset-map bt-likedbtn" aria-pressed="false">❤️ Voir les photos que j’aime</button><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
@@ -10273,7 +10275,7 @@ async function renderProfile(){
     try{
       const change={username:form.username.value,bio:form.bio.value.trim(),frame:form.frame.value||null,effect:form.effect.value||null},old=[];
       // contour secret : gardé sur l'appareil, le serveur ne le connaît pas
-      if(!isOwner(user.id)){try{if(change.frame==="renard"){localStorage.setItem("biotrek_owner_frame","renard");change.frame=null;}else if(ownerPick()==="renard")localStorage.removeItem("biotrek_owner_frame");}catch(e){}}
+      if(!isOwner(user.id)){try{if(["renard","randonneur"].includes(change.frame)){localStorage.setItem("biotrek_owner_frame",change.frame);change.frame=null;}else if(["renard","randonneur"].includes(ownerPick()))localStorage.removeItem("biotrek_owner_frame");}catch(e){}}
       // si le fondateur choisit un contour/effet qu'il n'a pas débloqué, on ne l'envoie pas à la base
       // (un trigger serveur le refuserait) : on le garde en local.
       if(isOwner(user.id)||change.frame==="randonneur"){
@@ -11102,9 +11104,9 @@ const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className
 
 /* ----- sauvegarde : appareil + compte ----- */
 let synced=null;
-const save=()=>{st.at=Date.now();try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}push();};
+const save=()=>{st.at=Date.now();st.uid=localStorage.getItem("zz_compte")||undefined;st.guest=!st.uid;try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}push();};
 async function account(){try{const a=window.BT_DB&&await window.BT_DB();return a&&a.user?a:null;}catch(e){return null;}}
-async function push(){const a=await account();if(!a)return;try{await a.db.auth.updateUser({data:{gardien:st}});await claim(a);}catch(e){console.warn(e);}}
+async function push(){const a=await account();if(!a||(st.step>=0&&!st.guest&&st.uid!==a.user.id))return;try{await a.db.auth.updateUser({data:{gardien:st}});await claim(a);}catch(e){console.warn(e);}}
 async function claim(a){
   if(!done()||st.claimed)return;
   const {data,error}=await a.db.rpc("claim_gardien",{proof:st.ans.join("|")});
@@ -11113,8 +11115,16 @@ async function claim(a){
 async function sync(){
   const a=await account();if(!a||synced===a.user.id)return;synced=a.user.id;
   const remote=a.user.user_metadata&&a.user.user_metadata.gardien;
-  if(remote&&remote.step>st.step){load(remote);try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
-  else if(st.step>=0)await push();
+  // seule une énigme résolue avec CE compte compte (seul le dev garde son acquis)
+  const {data:who,error}=await a.db.from("profiles").select("username").eq("id",a.user.id).maybeSingle();
+  if(error||!who){synced=null;return;}
+  const garde=a.user.id===window.BIOTREK_CONFIG.OWNER_ID;
+  const mine=o=>Boolean(o)&&(garde||o.uid===a.user.id||(o.guest&&!o.uid));
+  if(!mine(st))st=fresh();
+  if(mine(remote)&&remote.step>st.step)load(remote);
+  if(st.step>=0){st.uid=a.user.id;st.guest=false;}
+  try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}
+  if(st.step>=0||remote)await push();
   try{await claim(a);}catch(e){}
   const v=a.user.user_metadata&&a.user.user_metadata.vitrine;
   if(Array.isArray(v)){shownBadges=v;keepBadges();}
