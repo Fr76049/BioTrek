@@ -10239,7 +10239,7 @@ async function renderProfile(){
   const leaves=(fxOf(profile)?"":seasonLayer())+(icons?Array.from({length:12},(_,i)=>{const L=[5,18,31,44,57,70,83,96,12,38,64,88][i],T=[6,13,9,20,7,15,11,17,30,34,28,36][i];return `<span class="bt-fx" aria-hidden="true" style="left:${L}%;top:${T}%;animation-delay:-${i*1.1}s">${icons}</span>`;}).join(""):"");
   profileBox.innerHTML=`<div class="panel bt-profile"><div class="bt-banner${profile.banner_path?" has-photo":""}"${banner}>${leaves}${sceneOf(profile)}</div>
   <div class="bt-portrait">${avatar(profile)}<button type="button" class="bt-pen" aria-label="Modifier mon profil" aria-expanded="false" title="Modifier mon profil">✏️</button></div>
-  <h3 class="bt-name">${esc(profile.username)}</h3><p class="bt-bio">${esc(profile.bio||"Ajoute une bio avec le crayon ✏️")}</p>
+  <h3 class="bt-name" data-me data-ns="${esc(profile.name_style||"")}">${esc(profile.username)}</h3><p class="bt-bio">${esc(profile.bio||"Ajoute une bio avec le crayon ✏️")}</p>
   <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,p)=>n+likeCount(p),0)}</b>❤️ likes</div><div><b>${owned.length+effects.length}/${Object.keys(FRAMES).length+Object.keys(EFFECTS).length}</b>🏆 gagnés</div></div>
   <form class="bt-box bt-edit" hidden><label>Pseudo<input class="field" name="username" value="${esc(profile.username)}" pattern="[A-Za-z0-9_.\\-]{3,24}" required></label>
   <label>Bio (300 caractères)<textarea class="field" name="bio" maxlength="300">${esc(profile.bio)}</textarea></label>
@@ -10247,6 +10247,8 @@ async function renderProfile(){
   <label>Bannière<input class="field" type="file" name="banner" accept="image/*"></label>
   <label>Contour<select class="field" name="frame"><option value="unique"${!(isOwner(user.id)?ownerPick():profile.frame)?" selected":""}>${isOwner(user.id)?"Esprit de la forêt (unique)":"Aucun"}</option>${isOwner(user.id)?`<option value="none"${profile.frame==="none"?" selected":""}>Aucun contour</option>`:""}${(isOwner(user.id)?Object.keys(NAMES).filter(k=>ART[k]&&!EFFECTS[k]&&k!=="unique"):owned).filter(k=>k!=="renard"&&(k!=="randonneur"||isOwner(user.id))).concat(!isOwner(user.id)&&randoWon()?["randonneur"]:[]).concat(foxWon()?["renard"]:[]).map(f=>`<option value="${f}"${(isOwner(user.id)||["renard","randonneur"].includes(ownerPick())?ownerPick():profile.frame)===f?" selected":""}>${NAMES[f]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
   <label>Effet de bannière<select class="field" name="effect"><option value="">❄️ Neige et décor de saison</option>${(isOwner(user.id)?Object.keys(EFFECTS):effects).map(f=>`<option value="${f}"${(isOwner(user.id)?ownerFx():profile.effect)===f?" selected":""}>${EFFECTS[f][0]} (${RLABEL[RARITY[f]]})</option>`).join("")}</select></label>
+  <label>Style du pseudo<select class="field" name="pstyle"></select></label>
+  <label>Thème de la page<select class="field" name="theme"><option value="">🌿 Classique</option>${Object.entries(window.BT_THEMES||{}).filter(([k])=>k!=="renard"||foxWon()).map(([k,n])=>`<option value="${k}"${profile.theme===k?" selected":""}>${n}</option>`).join("")}</select></label>
   <button class="btn">Enregistrer</button><p class="gbif-status" role="status"></p></form></div>
   <div class="panel extra bt-gallery"><button type="button" class="reset-map bt-likedbtn" aria-pressed="false">❤️ Voir les photos que j’aime</button><h3>Mes publications (${mine.length})</h3><div class="photo-grid">${mine.map(p=>`<figure class="photo-card"><img src="${esc(imageUrl(p.image_path))}" alt="" loading="lazy"><figcaption>${esc(p.caption)}${p.status!=="visible"?`<br><span class="bt-flag">${p.status==="pending"?"En attente de modération":"Retirée par la modération"}</span>`:""}</figcaption></figure>`).join("")}</div></div>`;
   // bascule entre mes publications et les photos que j'ai aimées
@@ -10272,10 +10274,13 @@ async function renderProfile(){
   const pen=profileBox.querySelector(".bt-pen");
   pen.onclick=()=>{const f=profileBox.querySelector("form");f.hidden=!f.hidden;pen.setAttribute("aria-expanded",String(!f.hidden));if(!f.hidden)f.scrollIntoView({behavior:"smooth",block:"nearest"});};
   const form=profileBox.querySelector("form"),status=form.querySelector('[role="status"]');
+  // thème : aperçu immédiat, enregistré avec le profil
+  profileBox.dataset.pt=profile.theme||"";
+  form.theme.onchange=()=>{profileBox.dataset.pt=form.theme.value;};
   form.onsubmit=async e=>{
     e.preventDefault();const button=form.querySelector("button");button.disabled=true;status.textContent="Enregistrement…";
     try{
-      const change={username:form.username.value,bio:form.bio.value.trim(),frame:form.frame.value||null,effect:form.effect.value||null},old=[];
+      const change={username:form.username.value,bio:form.bio.value.trim(),frame:form.frame.value||null,effect:form.effect.value||null,theme:form.theme.value||null},old=[];
       // contour secret : gardé sur l'appareil, le serveur ne le connaît pas
       if(!isOwner(user.id)){try{if(["renard","randonneur"].includes(change.frame)){localStorage.setItem("biotrek_owner_frame",change.frame);change.frame=null;}else if(["renard","randonneur"].includes(ownerPick()))localStorage.removeItem("biotrek_owner_frame");}catch(e){}}
       // si le fondateur choisit un contour/effet qu'il n'a pas débloqué, on ne l'envoie pas à la base
@@ -10315,17 +10320,29 @@ async function openMember(username){
   const {data:p,error}=await db.from("profiles").select("*").eq("username",username).maybeSingle();
   const mine=p?(await db.from("posts").select("id,image_path,caption,likes(count)").eq("author",p.id).eq("status","visible").order("created_at",{ascending:false}).limit(60)).data||[]:[];
   if(asked!==memberAsked)return;
+  memberBox.dataset.pt=p?.theme||"";
   const banner=p?.banner_path?` style="background-image:url('${esc(imageUrl(p.banner_path))}')"`:"";
   const icons=EFFECTS[p?.effect]?.[1];
   const fx=icons?Array.from({length:12},(_,i)=>{const L=[5,18,31,44,57,70,83,96,12,38,64,88][i],T=[6,13,9,20,7,15,11,17,30,34,28,36][i];return `<span class="bt-fx" aria-hidden="true" style="left:${L}%;top:${T}%;animation-delay:-${i*1.1}s">${icons}</span>`;}).join(""):"";
   memberBox.innerHTML=(error||!p?'<div class="panel"><p>Profil introuvable.</p></div>':`<div class="panel bt-profile"><div class="bt-banner${p.banner_path?" has-photo":""}"${banner}>${fxOf(p)?"":seasonLayer()+fx}${sceneOf(p)}</div>
-    <div class="bt-portrait">${avatar(p)}</div><h3 class="bt-name">${esc(p.username)}</h3><div class="bt-follow" style="text-align:center"></div><p class="bt-bio">${esc(p.bio||"Pas encore de bio.")}</p>
+    <div class="bt-portrait">${avatar(p)}</div><h3 class="bt-name" data-ns="${esc(p.name_style||"")}">${esc(p.username)}</h3><div class="bt-follow" style="text-align:center"></div><p class="bt-bio">${esc(p.bio||"Pas encore de bio.")}</p>
     <div class="bt-stats"><div><b>${mine.length}</b>📸 photos</div><div><b>${mine.reduce((n,x)=>n+likeCount(x),0)}</b>❤️ likes</div></div></div>
     <div class="panel extra"><h3>Ses photos</h3><div class="photo-grid">${mine.map(x=>`<figure class="photo-card"><img src="${esc(imageUrl(x.image_path))}" alt="" loading="lazy"><figcaption>${esc(x.caption)}</figcaption></figure>`).join("")||"Aucune photo pour le moment."}</div></div>`)+'<button type="button" class="reset-map" data-back>← Retour</button>';
   memberBox.querySelector("[data-back]").onclick=()=>showPage(back);
   if(p&&window.BT_FOLLOW)memberBox.querySelector(".bt-follow").append(window.BT_FOLLOW.button(p.username));
+  if(p&&!error)showAwards(p,asked);
 }
 window.BT_OPEN_MEMBER=openMember;
+/* défis réussis et vitrine de badges d'un autre membre */
+async function showAwards(p,asked){
+  const stats=memberBox.querySelector(".bt-stats");if(!stats)return;
+  const names=(Array.isArray(p.showcase)?p.showcase:[]).slice(0,3).filter(id=>window.BT_BADGE_NAME?.(id));
+  const zone=make(`<div class="bt-awards"><h3>🏅 Sa vitrine</h3>${names.length?`<div class="bt-showcase">${names.map(id=>`<figure class="gv-slot" title="${esc(window.BT_BADGE_NAME(id))}">${window.BT_BADGE_ART(id,true)}<figcaption>${esc(window.BT_BADGE_NAME(id))}</figcaption></figure>`).join("")}</div>`:"<p>Aucun badge exposé pour le moment.</p>"}</div>`);
+  stats.after(zone);
+  const {data,error}=await db.rpc("challenge_count",{uid:p.id});
+  if(asked!==memberAsked||error||typeof data!=="number")return;
+  stats.append(make(`<div class="bt-wins"><b>${data}</b>🎯 défi${data>1?"s":""} réussi${data>1?"s":""}</div>`));
+}
 
 /* ----- réservé au propriétaire et récompenses ----- */
 const OWNER_FX=`<div class="bt-mine" aria-hidden="true">${["🦋","✨","🦋","✨","🍃","✨"].map((x,i)=>`<i style="top:${12+(i*29)%60}%;animation-delay:-${i*1.7}s">${x}</i>`).join("")}</div>`;
@@ -11129,7 +11146,7 @@ async function sync(){
   if(st.step>=0||remote)await push();
   try{await claim(a);}catch(e){}
   const v=a.user.user_metadata&&a.user.user_metadata.vitrine;
-  if(Array.isArray(v)){shownBadges=v;keepBadges();}
+  if(Array.isArray(v)){shownBadges=v;keepBadges();await publishBadges(a);}
   refresh(true);
 }
 
@@ -11231,11 +11248,16 @@ const foxMedal=on=>{
   return svg.slice(0,a)+fox+svg.slice(b);
 };
 window.BT_FOX_MEDAL=foxMedal;
+/* les autres légendaires : même monture, leur symbole au centre */
+const legendMedal=(icon,on)=>{
+  const svg=medal(on),a=svg.indexOf('<circle cy="-14" r="29"'),b=svg.indexOf('<path d="M-44-22A49');
+  return svg.slice(0,a)+`<circle r="36" fill="#f4d67e" opacity=".16"/><text y="3" text-anchor="middle" dominant-baseline="central" font-size="60">${icon}</text>`+svg.slice(b);
+};
 /* ----- vitrine : 3 badges au maximum ----- */
 // Pour ajouter un badge : une ligne ici (identifiant, nom, dessin, condition d'obtention).
 const BADGES=[
   {id:"gardien",name:"Gardien du vivant",art:medal,earned:done,preview:true},
-  ...((window.BT_PHOTO_BADGES&&window.BT_PHOTO_BADGES())||[]).map(x=>({id:x.id,name:x.name,art:x.id==="renard"?foxMedal:on=>emojiMedal(x.icon,on),earned:()=>Boolean(window.BT_PHOTO_BADGES().find(y=>y.id===x.id)?.ok)}))
+  ...((window.BT_PHOTO_BADGES&&window.BT_PHOTO_BADGES())||[]).map(x=>({id:x.id,name:x.name,art:x.id==="renard"?foxMedal:on=>x.goal.startsWith("LÉGENDAIRE")?legendMedal(x.icon,on):emojiMedal(x.icon,on),earned:()=>Boolean(window.BT_PHOTO_BADGES().find(y=>y.id===x.id)?.ok)}))
 ];
 const SLOTS=3,VK="biotrek_vitrine_v1";
 let shownBadges=[];
@@ -11246,6 +11268,11 @@ function keepBadges(){try{localStorage.setItem(VK,JSON.stringify(shownBadges));}
 async function saveBadges(){
   keepBadges();const a=await account();if(!a)return;
   try{await a.db.auth.updateUser({data:{vitrine:shownBadges}});}catch(e){console.warn(e);}
+  await publishBadges(a);
+}
+// copie visible par les autres membres, sur la page de profil
+async function publishBadges(a){
+  try{const {error}=await a.db.from("profiles").update({showcase:shownBadges.slice(0,SLOTS)}).eq("id",a.user.id);if(error)console.warn(error);}catch(e){console.warn(e);}
 }
 function picker(){
   const c=open(`<h3>Mes badges</h3><p class="gv-sub">${equipped().length} sur ${SLOTS} affichés. Touche un badge obtenu pour l'ajouter ou le retirer.</p><div class="gv-pick">${BADGES.map(b=>{
@@ -11263,6 +11290,7 @@ function toggleBadge(id){
   saveBadges();refresh(true);window.BT_RENDER_BOOK?.();return true;
 }
 window.BT_VITRINE={has:id=>equipped().some(b=>b.id===id),toggle:toggleBadge};
+window.BT_BADGE_NAME=id=>BADGES.find(x=>x.id===id)?.name||(id==="renard"?"Renard endormi":"");
 window.BT_BADGE_ART=(id,on)=>{const b=BADGES.find(x=>x.id===id);return b?b.art(on):id==="renard"?foxMedal(on):"";};
 setTimeout(()=>window.BT_RENDER_BOOK?.(),0);
 
@@ -11453,7 +11481,7 @@ const isOwnerNow=()=>{
   try{
     if(typeof window.BT_IS_OWNER==="function"&&window.BT_IS_OWNER())return true;
     if(typeof isOwner==="function"&&isOwner(user&&user.id))return true;
-    if(localStorage.getItem("biotrek_owner_unlock")==="1")return true;
+    if(localStorage.getItem("zz_compte")==="a2546be5-6f54-44d0-b91d-c570ccf676ea")return true;
   }catch(e){}
   return false;
 };
@@ -11465,7 +11493,6 @@ const rlbl=()=>window.BT_RLABEL||{};
 function cur(k,d){try{return localStorage.getItem(k)||d||"";}catch(e){return d||"";}}
 function set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}}
 
-try{if(localStorage.getItem("biotrek_owner_frame")||localStorage.getItem("biotrek_owner_effect"))localStorage.setItem("biotrek_owner_unlock","1");}catch(e){}
 function build(){
   const sec=document.getElementById("parametres");if(!sec)return;
   let box=document.getElementById("btOwnerBox");
@@ -11498,8 +11525,7 @@ function build(){
   box.querySelector("#btOwnerReset").onclick=()=>{set(K,"");set(KE,"");f.value="";e.value="";m.textContent="Contour et effet retirés : retour au contour unique.";refresh();};
 }
 window.BT_OWNER_TOOLS={build,force:build,frame:()=>cur(K),effect:()=>cur(KE),isOwner:isOwnerNow,
-  status:()=>({owner:isOwnerNow(),frame:cur(K),effect:cur(KE),unlock:(()=>{try{return localStorage.getItem("biotrek_owner_unlock")||"";}catch(e){return "";}})()}),
-  unlock:code=>{const ok=String(code||"").toLowerCase()==="sylve";if(ok){try{localStorage.setItem("biotrek_owner_unlock","1");}catch(e){}build();}return ok;}};
+  status:()=>({owner:isOwnerNow(),frame:cur(K),effect:cur(KE),unlock:(()=>{try{return localStorage.getItem("biotrek_owner_unlock")||"";}catch(e){return "";}})()})};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(build,600));
 else setTimeout(build,600);
 new MutationObserver(()=>{if(document.getElementById("parametres")&&!document.getElementById("btOwnerBox"))setTimeout(build,200);}).observe(document.body,{childList:true,subtree:true});
@@ -11799,6 +11825,427 @@ function trigger(e){
 }
 document.addEventListener("click",trigger,true);
 document.addEventListener("keydown",trigger,true);
+})();
+</script>
+<style>
+#outing h3{margin-top:0}
+.ot-row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.ot-row label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.85rem;flex:1 1 180px;min-width:0}
+.ot-row input{font:inherit;padding:10px 12px;border:1px solid #c9bfa8;border-radius:10px;background:#fff;color:#1d2b24;width:100%;min-width:0;box-sizing:border-box}
+.ot-out{margin:8px 0;font-weight:700;overflow-wrap:anywhere}.ot-out:empty{display:none}
+</style>
+<script>
+/* onglet Randonnées : « avant de partir » (soleil, message à un proche, position) */
+(function(){
+const rando=document.getElementById("rando");if(!rando)return;
+const box=(id,html)=>{const d=document.createElement("div");d.id=id;d.className="panel extra";d.innerHTML=html;rando.append(d);return d;};
+const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const hm=d=>d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+
+const out=box("outing",`<h3>🧭 Avant de partir</h3>
+<p>Préviens un proche et vérifie l’heure du coucher du soleil.</p>
+<div class="ot-row"><label>Où vas-tu ?<input id="otPlace" maxlength="120" placeholder="Ex. : forêt d’Eawy, départ du parking"></label><label>Retour prévu vers<input id="otTime" type="time"></label></div>
+<div class="ot-row"><button type="button" class="btn small" id="otSend">📨 Prévenir un proche</button><button type="button" class="btn small" id="otPos">📍 Ma position et le soleil</button><a class="btn small" href="tel:112">📞 Appeler le 112</a></div>
+<p class="ot-out" id="otInfo" role="status"></p><p class="ot-out" id="otMsg" role="status"></p>`);
+const $=id=>out.querySelector("#"+id);
+const saved=read("bt-sortie")||{};$("otPlace").value=saved.place||"";$("otTime").value=saved.time||"";
+let position="";
+// heure du coucher du soleil (formules NOAA), à quelques minutes près
+function sunset(lat,lon,date){
+  const rad=Math.PI/180,start=Date.UTC(date.getFullYear(),0,0),day=(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-start)/864e5;
+  const g=2*Math.PI/365*(day-1+.25);
+  const eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+  const dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+  const c=Math.cos(90.833*rad)/(Math.cos(lat*rad)*Math.cos(dec))-Math.tan(lat*rad)*Math.tan(dec);
+  if(Math.abs(c)>1)return null;
+  const minutes=720-4*(lon-Math.acos(c)/rad)-eq;
+  return new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())+minutes*6e4);
+}
+window.BT_SUNSET=sunset;
+$("otPos").onclick=()=>{
+  if(!navigator.geolocation){$("otInfo").textContent="La position n’est pas disponible sur cet appareil.";return;}
+  $("otInfo").textContent="Recherche de ta position…";
+  navigator.geolocation.getCurrentPosition(p=>{
+    const {latitude:lat,longitude:lon,accuracy,altitude}=p.coords,now=new Date(),set=sunset(lat,lon,now);
+    position=`${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    let sun="";
+    if(set){const left=Math.round((set-now)/6e4);sun=left>0?` 🌇 Coucher du soleil vers ${hm(set)} : il reste ${Math.floor(left/60)} h ${String(left%60).padStart(2,"0")} avant qu’il se couche.`:` 🌙 Le soleil s’est couché vers ${hm(set)} : lampe et vêtements visibles.`;}
+    $("otInfo").textContent=`📍 ${position} (à ${Math.round(accuracy)} m près${altitude!=null?`, altitude ${Math.round(altitude)} m`:""}). En cas d’urgence, dicte ces chiffres au 112.${sun}`;
+  },()=>{$("otInfo").textContent="Position refusée ou introuvable. Autorise la localisation puis réessaie.";},{enableHighAccuracy:true,timeout:15000});
+};
+$("otSend").onclick=async()=>{
+  const place=$("otPlace").value.trim(),time=$("otTime").value;
+  if(!place||!time){$("otMsg").textContent="Indique le lieu et l’heure de retour.";return;}
+  write("bt-sortie",{place,time});
+  const text=`Je pars en randonnée : ${place}. Retour prévu vers ${time.replace(":"," h ")}.${position?` Ma position au départ : https://www.openstreetmap.org/?mlat=${position.split(", ")[0]}&mlon=${position.split(", ")[1]}`:""} Si tu n’as pas de nouvelles une heure après, appelle-moi, puis le 112 si je ne réponds pas.`;
+  try{if(navigator.share){await navigator.share({text});$("otMsg").textContent="";return;}}catch(e){if(e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(text);$("otMsg").textContent="✓ Message copié : colle-le dans un SMS à un proche.";}
+  catch(e){$("otMsg").textContent=text;}
+};
+
+})();
+</script>
+<style>
+[data-pt="ocean"]{--pt-bg:linear-gradient(180deg,#0a6c8f,#043a5a 55%,#02182c);--pt-card:#0b3f5ecc;--pt-text:#eafaff;--pt-acc:#5fe0e6}
+[data-pt="ocean"]::before{content:"🐠 🫧 🐚 🫧 🐙"}
+[data-pt="crepuscule"]{--pt-bg:linear-gradient(180deg,#5b2a6b,#c4526a 50%,#f2a45c);--pt-card:#46204fdd;--pt-text:#fff3e8;--pt-acc:#ffd27a}
+[data-pt="crepuscule"]::before{content:"🌄 🦅 ☁️ 🦅 🌅"}
+[data-pt="nuit"]{--pt-bg:radial-gradient(#fff9 1px,transparent 1.6px) 0 0/43px 47px,linear-gradient(180deg,#070b22,#1b2150);--pt-card:#151b3fdd;--pt-text:#eef0ff;--pt-acc:#b9a6ff}
+[data-pt="nuit"]::before{content:"🌙 ✨ 🦉 ✨ 🪐"}
+[data-pt="sakura"]{--pt-bg:linear-gradient(180deg,#ffe3ee,#f7b6cd);--pt-card:#fff6fae8;--pt-text:#4a1f31;--pt-acc:#c2386b}
+[data-pt="sakura"]::before{content:"🌸 🌸 🕊️ 🌸 🌸"}
+[data-pt="hiver"]{--pt-bg:linear-gradient(180deg,#dff3ff,#9fc6e4);--pt-card:#f6fcffe8;--pt-text:#123349;--pt-acc:#2479ad}
+[data-pt="hiver"]::before{content:"❄️ 🏔️ 🦌 🏔️ ❄️"}
+[data-pt="desert"]{--pt-bg:linear-gradient(180deg,#f9dfa4,#d99a55 70%,#a8602f);--pt-card:#fff4dce8;--pt-text:#4a2b12;--pt-acc:#b35a1f}
+[data-pt="desert"]::before{content:"🌵 🦎 ☀️ 🐪 🌵"}
+[data-pt="aurore"]{--pt-bg:linear-gradient(160deg,#041d2b,#0f6b5c 40%,#2bbf8a 55%,#3b2a73 80%,#0b0f2e);--pt-card:#08263add;--pt-text:#eafff6;--pt-acc:#7dffc3}
+[data-pt="aurore"]::before{content:"✨ 🐋 ✨ 🐺 ✨"}
+[data-pt="lave"]{--pt-bg:linear-gradient(180deg,#1a0b0b,#5a1408 55%,#d1490f);--pt-card:#2a100ce0;--pt-text:#ffece0;--pt-acc:#ff9a3c}
+[data-pt="lave"]::before{content:"🔥 🌋 🐦‍🔥 🌋 🔥"}
+[data-pt]:not([data-pt=""]){background:var(--pt-bg);border-radius:26px;padding:14px;transition:background .3s}
+[data-pt]:not([data-pt=""])::before{display:block;text-align:center;font-size:1.7rem;letter-spacing:.5em;padding:6px 0 12px;white-space:nowrap;overflow:hidden;animation:pt-float 6s ease-in-out infinite}
+@keyframes pt-float{50%{transform:translateY(6px)}}
+[data-pt]:not([data-pt=""]) .panel{background:var(--pt-card)!important;color:var(--pt-text)!important;border-color:var(--pt-acc)!important;box-shadow:0 10px 30px #0005}
+[data-pt]:not([data-pt=""]) .panel :is(h3,.bt-name,.bt-bio,label,.gbif-status){color:var(--pt-text)!important}
+[data-pt]:not([data-pt=""]) .bt-name{text-shadow:0 0 16px var(--pt-acc)}
+[data-pt]:not([data-pt=""]) .bt-stats div{background:var(--pt-card);color:var(--pt-text);border:2px solid var(--pt-acc)}
+[data-pt]:not([data-pt=""]) .bt-stats div *{color:var(--pt-text)}
+[data-pt]:not([data-pt=""]) .photo-card{border:2px solid var(--pt-acc);color:#1d2b24}
+[data-pt]:not([data-pt=""])>[data-back]{margin-top:12px}
+@media(max-width:600px){[data-pt]:not([data-pt=""]){padding:8px}[data-pt]:not([data-pt=""])::before{font-size:1.3rem}}
+@media(prefers-reduced-motion:reduce){[data-pt]::before{animation:none!important}}
+#otSos{position:fixed;inset:0;z-index:100001;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+#otSos.on{background:#fff;color:#000}
+#otSos button{font:700 1.2rem inherit;padding:16px 34px;border-radius:999px;border:0;background:#d4562f;color:#fff;cursor:pointer}
+</style>
+<script>window.BT_THEMES={ocean:"🌊 Océan",crepuscule:"🌇 Crépuscule",nuit:"🌌 Nuit étoilée",sakura:"🌸 Cerisiers",hiver:"❄️ Grand froid",desert:"🏜️ Désert",aurore:"💚 Aurore boréale",lave:"🌋 Volcan"};</script>
+<script>
+/* « avant de partir » : signal de détresse (sifflet et lampe SOS) */
+(function(){
+const out=document.getElementById("outing");if(!out)return;
+const row=document.createElement("div");row.className="ot-row";
+row.innerHTML='<button type="button" class="btn small" data-sos="sound">🔊 Sifflet de détresse</button><button type="button" class="btn small" data-sos="light">🔦 Lampe SOS</button>';
+const note=document.createElement("p");note.style.cssText="font-size:.85rem;margin:0";
+note.textContent="Seulement en cas de vrai danger. Signal de détresse en montagne : 6 signaux par minute, puis 1 minute de pause. La lampe clignote : à éviter si tu es sensible aux flashs.";
+out.append(row,note);
+function start(kind){
+  if(document.getElementById("otSos"))return;
+  const page=document.createElement("div");page.id="otSos";page.setAttribute("role","alertdialog");page.setAttribute("aria-label","Signal de détresse");
+  page.innerHTML=`<strong style="font-size:2rem">🆘 ${kind==="sound"?"Sifflet de détresse":"Lampe SOS"}</strong><span>${kind==="sound"?"Monte le volume au maximum. 6 coups par minute, puis 1 minute de silence.":"Monte la luminosité au maximum et dirige l’écran vers les secours."}</span><button type="button">Arrêter</button><a href="tel:112" style="color:inherit;font-weight:700;font-size:1.3rem">📞 Appeler le 112</a>`;
+  document.body.append(page);
+  const timers=[];let ctx=null,wake=null;
+  const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+  navigator.wakeLock?.request("screen").then(l=>{if(page.isConnected)wake=l;else l.release();}).catch(()=>{});
+  if(kind==="sound"){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const blast=()=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type="square";o.frequency.value=3100;g.gain.setValueAtTime(1,t);g.gain.setValueAtTime(0,t+1.2);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+1.25);};
+    const minute=()=>{for(let i=0;i<6;i++)later(blast,i*10000);later(minute,120000);};
+    minute();
+  }else{
+    const unit=350,code=[1,1,1,3,3,3,1,1,1];
+    const loop=()=>{let at=0;code.forEach((d,i)=>{later(()=>page.classList.add("on"),at);at+=d*unit;later(()=>page.classList.remove("on"),at);at+=(i===2||i===5?3:1)*unit;});later(loop,at+6*unit);};
+    loop();
+  }
+  const stop=()=>{timers.forEach(clearTimeout);ctx&&ctx.close();wake&&wake.release();page.remove();document.removeEventListener("keydown",key);};
+  const key=e=>{if(e.key==="Escape")stop();};
+  document.addEventListener("keydown",key);page.querySelector("button").onclick=stop;page.querySelector("button").focus();
+}
+row.querySelectorAll("[data-sos]").forEach(b=>b.onclick=()=>start(b.dataset.sos));
+})();
+</script>
+<style>
+.bt-awards{text-align:center}.bt-awards h3{margin:8px 0}
+.bt-showcase{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.bt-showcase figure{margin:0;width:92px;aspect-ratio:auto;cursor:default;display:block}
+.bt-showcase figcaption{font-size:.75rem;font-weight:700;margin-top:4px}
+[data-pt]:not([data-pt=""]) .bt-awards :is(p,figcaption){color:var(--pt-text)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Cinzel+Decorative:wght@700&family=Mountains+of+Christmas:wght@700&family=Pacifico&family=Rye&family=Fredoka:wght@700&display=swap">
+<style>
+[data-pt="foret"]{--pt-bg:linear-gradient(180deg,#bfe3a8,#4f8a4a 45%,#173d27);--pt-card:#f3f8e8ee;--pt-text:#173320;--pt-acc:#3f8a3a}
+[data-pt="renard"]{--pt-bg:linear-gradient(180deg,#0b2f38,#0e3a37 40%,#06182b);--pt-card:#0c2b33ec;--pt-text:#effff8;--pt-acc:#ff9d52}
+[data-pt]:not([data-pt=""]){position:relative;overflow:hidden}[data-pt]:not([data-pt=""])::before{content:none}
+.pt-top{display:block;width:100%;height:130px;margin-bottom:8px}.pt-part{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.pt-part i{position:absolute;top:-4%;width:var(--w);height:var(--h);background:var(--c);border-radius:var(--r);animation:pt-fall var(--t) linear infinite;opacity:.85}
+.pt-part.up i{top:104%;animation-name:pt-rise}
+@keyframes pt-fall{to{top:104%;transform:translateX(50px) rotate(420deg)}}@keyframes pt-rise{to{top:-4%;transform:translateX(-30px) rotate(200deg)}}
+.z-sway{animation:z-sway 3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top}@keyframes z-sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.z-drip{animation:z-drip 2.4s ease-in infinite}@keyframes z-drip{0%,35%{transform:none;opacity:0}45%{opacity:1}100%{transform:translateY(80px);opacity:0}}
+.z-blink{animation:z-blink 2.6s ease-in-out infinite}@keyframes z-blink{50%{opacity:.2}}
+.z-wave{animation:z-wave 6s linear infinite}@keyframes z-wave{to{transform:translateX(-200px)}}
+.z-go{animation:z-go 13s linear infinite}@keyframes z-go{from{transform:translateX(-90px)}to{transform:translateX(890px)}}
+.z-roll{animation:z-roll 3s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes z-roll{to{transform:rotate(360deg)}}
+.z-breathe{animation:z-breathe 3.5s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}@keyframes z-breathe{50%{transform:scaleY(1.07)}}
+.z-zzz{animation:z-zzz 3s ease-out infinite}@keyframes z-zzz{from{opacity:1}to{transform:translate(24px,-44px);opacity:0}}
+.bt-profile .bt-name{font-size:2rem;line-height:64px;height:64px;margin:4px 0;white-space:nowrap}
+.bt-profile .bt-name.ns{text-shadow:none!important;display:flex;justify-content:center;align-items:center;gap:4px}
+.bt-name.ns>b{font-family:var(--f);font-size:calc(2rem * var(--z));font-weight:700;line-height:64px;display:flex}
+.bt-name.ns>b>span{position:relative;display:inline-block}
+.bt-name.ns em{font-style:normal;background:var(--g) center/100% 1.1em;-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block;padding:0 .02em;filter:drop-shadow(0 1px 0 var(--edge)) drop-shadow(0 0 1px var(--edge))}
+.bt-name.ns svg{position:absolute;width:.72em;height:.72em;overflow:visible;pointer-events:none}
+.bt-name.ns .tl{left:-.34em;top:.42em}.bt-name.ns .tr{right:-.34em;top:.42em}.bt-name.ns .bl{left:-.62em;bottom:.5em}.bt-name.ns .br{right:-.62em;bottom:.5em}
+.bt-name.ns .top{left:50%;margin-left:-.31em;top:.2em}.bt-name.ns .bot{left:50%;margin-left:-.31em;bottom:.25em}.bt-name.ns .small{width:.45em;height:.45em;margin-left:-.22em}
+.bt-name.ns .cap{left:0;top:.5em;width:100%;height:.36em}.bt-name.ns .drip{left:50%;margin-left:-.15em;bottom:.28em;width:.3em;height:.36em}
+.bt-name.ns .vine{left:0;top:58%;width:100%;height:.3em;fill:none;stroke:#3f8a3a;stroke-width:2;stroke-linecap:round}
+.bt-name.ns .flick{animation:a-flick .7s ease-in-out infinite alternate}.bt-name.ns .tw{animation:z-blink 2.4s ease-in-out infinite}
+@media(max-width:600px){.bt-profile .bt-name{font-size:1.5rem}.bt-name.ns>b{font-size:calc(1.5rem * var(--z))}}
+.pt-top{width:calc(100% + 28px)!important;height:230px!important;margin:-14px -14px 0!important;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+@media(max-width:600px){.pt-top{width:calc(100% + 16px)!important;height:175px!important;margin:-8px -8px 0!important}}
+@media(prefers-reduced-motion:reduce){.pt-part{display:none}.pt-top *,.bt-name.ns *{animation:none!important}}
+</style>
+<script>
+(function(){
+window.BT_THEMES=Object.assign(window.BT_THEMES||{},{foret:"🌲 Forêt",renard:"🦊 Renard endormi"});
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+const P=(d,f,x="")=>`<path d="${d}" fill="${f}" ${x}/>`,S=(d,c,w,x="")=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${x}/>`;
+const C=(x,y,r,f,x2="")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${x2}/>`,A=(c,d,h)=>`<g class="${c}" style="animation-delay:-${d}s">${h}</g>`,T=(x,y,h,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">${h}</g>`;
+const leaf=(x,y,a,c,k=1)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${P("M0 0C6-10 18-9 24 0C18 9 6 10 0 0Z",c)}${S("M2 0H19","#1d4d2a",.8)}</g>`;
+const flower=(x,y,k)=>T(x,y,many(5,i=>`<path transform="rotate(${i*72})" d="M0 0C-9-6-8-16-2-15L0-12L2-15C8-16 9-6 0 0Z" fill="#ff9fc4"/>`)+C(0,0,2.5,"#ffd54a"),k);
+const flame=(x,y,k)=>T(x,y,P("M0 0C-13-8-8-20 0-34C2-22 14-16 9-5C7-1 4 0 0 0Z","#ff5a14")+P("M0 0C-6-5-3-12 1-19C3-11 8-8 5-2Z","#ffd23f"),k);
+const waves=(y,c,d)=>A("z-wave",d,P(`M0 ${y}${many(6,()=>"q50-22 100 0t100 0")}V130H0Z`,c));
+let uid=0;
+const G=(st,extra="")=>{const id="pg"+(++uid);return [`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1" ${extra}>${st.map(([o,c,a=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</linearGradient>`,`url(#${id})`];};
+const fill=(st,d,x="")=>{const [def,u]=G(st);return `<defs>${def}</defs>`+P(d,u,x);};
+const sky=(...c)=>fill(c.map((v,i)=>[i/(c.length-1),v]),"M0 0H600V200H0Z");
+const glow=(x,y,r,c)=>{const id="pr"+(++uid);return `<defs><radialGradient id="${id}"><stop stop-color="${c}" stop-opacity=".95"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>`+C(x,y,r,`url(#${id})`);};
+const rnd=i=>{const v=Math.sin(i*127.1)*43758.5;return v-Math.floor(v);};
+const ridge=(y,a,seed,c)=>P(`M0 200V${y}`+many(25,i=>`L${i*25} ${(y-rnd(seed+i)*a-(i%5===2?a*.6:0)).toFixed(0)}`)+"V200Z",c);
+const pine=(x,y,h,c,snow)=>T(x,y,P("M0 "+-h+many(5,i=>`L${h*(.07+i*.05)} ${-h+h*(i+1)*.18}L${h*(.03+i*.025)} ${-h+h*(i+1)*.17}`)+`L${h*.03} 0H${-h*.03}`+many(5,i=>`L${-h*(.03+(4-i)*.025)} ${-h+h*(5-i)*.17}L${-h*(.07+(4-i)*.05)} ${-h+h*(5-i)*.18}`)+"Z",c)+(snow?P(`M0 ${-h}L${h*.08} ${-h*.82}L${h*.02} ${-h*.85}L${-h*.07} ${-h*.82}Z`,"#fff")+S(`M${-h*.15} ${-h*.46}Q0 ${-h*.54} ${h*.15} ${-h*.46}`,"#fff",h*.035):""));
+const wood=(n,y,h,c,seed,snow)=>many(n,i=>pine(i*600/(n-1)+rnd(seed+i)*24-12,y+rnd(seed+i+9)*10,h*(.7+rnd(seed+i+3)*.5),c,snow));
+const stars=(n,h)=>many(n,i=>A("z-blink",rnd(i)*3,C((rnd(i+1)*600).toFixed(0),(rnd(i+2)*h).toFixed(0),(.5+rnd(i+3)*1.3).toFixed(1),"#fff")));
+const petal5=(x,y,k)=>T(x,y,many(5,i=>P("M0 0C-10-4-11-16-3-17L0-13L3-17C11-16 10-4 0 0Z",i%2?"#ffc4da":"#ffabc9",`transform="rotate(${i*72})"`))+C(0,0,3,"#d94f7c")+many(5,i=>C(5*Math.cos(i*1.26),5*Math.sin(i*1.26),.9,"#ffe27a")),k);
+const fox=T(300,188,`
+<ellipse cx="6" cy="1" rx="50" ry="6" fill="#04161a" opacity=".6"/>
+<g class="z-breathe">
+${P("M-16 0C-24-24-18-46-4-56L14-54C24-40 30-22 27 0Z","#e8742c")}
+${P("M14-54C30-38 38-16 30 0L18 0C24-18 20-38 8-52Z","#c95a1c")}
+${P("M-10-52C-18-36-14-18-4-6C4-18 10-36 8-52Z","#fff6e8")}
+${P("M-12-26L-13 0H-5L-3-24ZM3-24L4 0H12L11-26Z","#3a2320")}
+</g>
+${P("M20-4C48 6 66-14 54-36C50-20 38-14 24-18C8-12-12-10-26-6C-14 8 6 4 20-4Z","#ef8434")}
+${P("M-26-6C-18-10-10-10-4-10C-8-2-12 2-14 3C-20 2-24-2-26-6Z","#fff6e8")}
+<g class="z-sway" style="animation-duration:5s;transform-origin:bottom">
+${P("M-22-70L-24-104L-3-84ZM22-70L24-104L3-84Z","#e8742c")}
+${P("M-21-90L-24-104L-14-95ZM21-90L24-104L14-95Z","#2b1a18")}
+${P("M-19-76L-20-93L-8-82ZM19-76L20-93L8-82Z","#ffd9c2")}
+${P("M0-89C16-89 26-74 25-66L34-60L18-56C12-52 6-46 0-44C-6-46-12-52-18-56L-34-60L-25-66C-26-74-16-89 0-89Z","#f08a35")}
+${P("M-34-60L-18-56C-12-52-6-46 0-44C6-46 12-52 18-56L34-60C22-68 12-66 6-62L0-70L-6-62C-12-66-22-68-34-60Z","#fff6e8")}
+${S("M-15-70q5-4 9 1M15-70q-5-4-9 1","#2b1a18",2.6)}
+${P("M-4-54Q0-57 4-54Q3-49 0-48Q-3-49-4-54Z","#2b1a18")}
+</g>`,.92);
+const TOP={
+ foret:()=>sky("#f7f3c0","#a9d8a0","#3f7f57")+glow(300,40,170,"#fffbe0")+many(5,i=>A("z-blink",i*.9,P(`M${250+i*22} 0L${90+i*105} 200h38L${268+i*22} 0Z`,"#fffbe0",'opacity=".18"')))+ridge(128,22,3,"#7cb08a")+wood(14,142,66,"#4f8c68",5)+wood(11,170,88,"#2c654a",21)+wood(8,206,104,"#123b2a",40)+many(46,i=>A("z-sway",rnd(i)*3,leaf((i<23?rnd(i)*210-10:610-rnd(i)*210).toFixed(0),(rnd(i+7)*44-6).toFixed(0),20+rnd(i+2)*140,["#1f5a34","#3b8443","#79b94a"][i%3],1.1+rnd(i+4)*.8)))+many(9,i=>A("z-blink",i*.4,glow(120+rnd(i+60)*360,90+rnd(i+70)*90,7,"#f4ff8a"))),
+ hiver:()=>sky("#0d2a52","#4f86bd","#cfe8f7")+stars(30,80)+glow(440,55,55,"#ffffff")+C(440,55,17,"#f6fbff")+ridge(132,46,11,"#7fa7cc")+ridge(152,34,29,"#b9d5ec")+wood(12,176,62,"#3d6a86",8,1)+wood(8,204,92,"#1d3f58",31,1)+P("M0 190Q150 166 300 188T600 180V200H0Z","#eef8ff")+fill([[0,"#ffffff"],[.5,"#cfeeff"],[1,"#6fc3ee",.75]],"M0 0H600V12"+many(20,i=>{const x=600-i*30,h=20+rnd(i+5)*44;return `Q${x-4} 20 ${x-9} 18Q${x-13} ${h*.6} ${x-15} ${h+14}Q${x-18} ${h*.6} ${x-23} 17Q${x-27} 10 ${x-30} 13`;})+"Z")+many(9,i=>A("z-drip",i*.37,P(`M${585-i*66} ${36+rnd(i+5)*40}q5 8 0 11q-5-3 0-11Z`,"#bfe9ff"))),
+ ocean:()=>sky("#38c3d6","#0d6f9c","#042743")+many(6,i=>A("z-blink",i*.7,P(`M${60+i*96} 0L${i*96-20} 200h46L${88+i*96} 0Z`,"#bff6ff",'opacity=".13"')))+many(14,i=>A("z-sway",i*.3,S(`M${i<7?i*24:450+(i-7)*24} 205q-18-30 0-55t${rnd(i)*16-8}-${40+rnd(i+4)*40}`,["#1f8a63","#2fae72","#136b55"][i%3],7)))+P("M0 200V178Q60 156 110 180T230 184Q300 166 370 186T490 176Q550 160 600 180V200Z","#e0b97a")+[[175,"#ff6f7d"],[415,"#ff9f4a"],[95,"#c77dff"]].map(([x,c])=>S(`M${x} 188V150M${x} 172q-22-2-22-30M${x} 164q22-4 22-32M${x-14} 160l-14-6M${x+16} 152l14 2`,c,7)).join("")+A("z-go",2,T(0,48,many(9,i=>T(-rnd(i)*90,rnd(i+3)*44,P("M0 0Q9-8 20 0Q9 8 0 0ZM1 0L-7-6V6Z","#ffd35c")+C(15,-1,1.4,"#123")))))+[[230,80,1],[395,62,.7]].map(([x,y,k],i)=>T(x,y,A("z-breathe",i,P("M-22 4C-22-30 22-30 22 4Q11-2 0 4T-22 4Z","#e7a8ff",'opacity=".8"')+many(5,j=>S(`M${j*9-18} 3q-8 14 0 26t0 22`,"#f0c6ff",2))),k)).join(""),
+ crepuscule:()=>sky("#2b1d5c","#a8407a","#ff8a54","#ffd98a")+stars(14,50)+glow(300,132,120,"#fff0a8")+C(300,132,38,"#fff3bd")+many(6,i=>T(40+i*108+rnd(i)*30,30+rnd(i+2)*46,P("M0 0C8-14 30-12 36-4C46-16 70-8 70 2C84 0 90 8 84 10H-4C-14 8-10-2 0 0Z",i%2?"#ffb08a":"#d9648c",'opacity=".75"'),.7+rnd(i+5)*.6))+ridge(146,34,7,"#8a3a6a")+ridge(156,22,19,"#4d2050")+fill([[0,"#ff9a5c"],[1,"#3a1a55"]],"M0 158H600V200H0Z")+many(11,i=>A("z-blink",i*.25,S(`M${300-60+i*5+rnd(i)*20} ${162+i*3.4}h${90-i*4}`,"#fff0b0",1.8)))+many(7,i=>A("z-go",i*1.7,T(0,40+rnd(i+8)*60,A("z-breathe",i*.3,P("M0 0Q-8-10-17-4Q-8-7 0 5Q8-7 17-4Q8-10 0 0Z","#22103a"))))),
+ nuit:()=>sky("#02030f","#13184a","#3b3372")+T(300,60,`<ellipse rx="340" ry="30" fill="#b9a6ff" opacity=".13" transform="rotate(-16)"/><ellipse rx="260" ry="11" fill="#ffd6f2" opacity=".16" transform="rotate(-16)"/>`)+stars(110,150)+glow(430,48,60,"#fff3b8")+P("M430 26a23 23 0 1 0 24 32a19 19 0 0 1-24-32Z","#fff0b0")+A("z-go",1,S("M0 30l-60 20","#fff",2)+C(0,30,2.5,"#fff"))+ridge(152,42,13,"#191a4a")+wood(13,184,48,"#0b0c2a",17)+P("M0 200V180Q300 160 600 182V200Z","#06071c")+glow(262,174,48,"#ffb347")+P("M232 186L262 150L296 186Z","#e8813a")+P("M262 150L250 186H274Z","#ffd479"),
+ sakura:()=>sky("#ffd7e6","#ffeef2","#fff8e8")+glow(400,70,80,"#ff9e9e")+C(400,70,30,"#ff8f9f")+P("M120 200L270 82Q300 66 330 82L480 200Z","#8c86b8")+P("M236 109L270 82Q300 66 330 82L364 109L344 102L326 116L304 100L282 118L262 102Z","#fff")+ridge(184,14,23,"#e9a6bd")+fill([[0,"#8a5248"],[1,"#4a2a28"]],"M-5 6C80 20 130 46 210 34C250 28 286 40 320 30C290 46 250 40 214 46C170 56 150 80 130 98C136 76 140 62 120 52C80 34 40 34-5 34ZM605 0C540 14 500 46 430 38C408 36 390 42 374 52C390 34 410 28 432 28C490 26 530 6 560-4Z")+many(48,i=>{const a=[[30,24],[80,36],[130,48],[134,88],[180,40],[232,34],[300,32],[560,10],[500,30],[440,36],[390,46],[110,66]][i%12];return A("z-sway",rnd(i)*3,petal5(a[0]+(rnd(i+1)*42-21),a[1]+(rnd(i+2)*30-15),.55+rnd(i+3)*.6));}),
+ desert:()=>sky("#7ec3e8","#ffd9a0","#ffb069")+glow(420,60,90,"#fff6c0")+C(420,60,25,"#fffbe0")+P("M40 160L62 108H118L130 128H150L168 160ZM470 160L492 120H548L570 160Z","#b8663f")+fill([[0,"#f6c374"],[1,"#d98f45"]],"M0 150Q110 112 240 146T600 128V200H0Z")+fill([[0,"#e9a455"],[1,"#b96a2c"]],"M0 176Q160 138 330 170T600 162V200H0Z")+A("z-go",0,many(3,i=>T(-i*46,146,P("M0 0L3-14C6-20 12-18 14-12C18-24 28-22 30-10C34-12 34-26 40-26H47L45-20L40-20C40-10 36-2 30-1L29 18H26L24 2H10L8 18H5L4 0Z","#5a3218"),.75)))+[[180,196,1],[455,190,.75]].map(([x,y,k])=>T(x,y,S("M0 0V-62M0-24H-15Q-19-24-19-30V-46M0-36H13Q17-36 17-42V-56","#2f6b45",11)+S("M0-2V-60M-19-28V-44M17-40V-54","#5fa06a",2),k)).join(""),
+ aurore:()=>{const id="pb"+(++uid),v=(y,c,d)=>A("z-sway",d,fill([[0,c,0],[.65,c,.9],[1,c,0]],`M-40 ${y+40}C80 ${y-40} 180 ${y+50} 300 ${y}S520 ${y-36} 640 ${y+16}V${y+66}C520 ${y+26} 420 ${y+86} 300 ${y+52}S80 ${y+40}-40 ${y+96}Z`,`filter="url(#${id})"`));return `<defs><filter id="${id}" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="4"/></filter></defs>`+sky("#020a18","#08303f","#0d4a50")+stars(60,120)+v(22,"#4dffb0",0)+v(6,"#7aa8ff",1.2)+v(46,"#c77dff",2.1)+ridge(150,44,37,"#072430")+wood(16,166,42,"#041620",44)+fill([[0,"#1d7a6a"],[1,"#041620"]],"M0 166H600V200H0Z")+many(12,i=>A("z-blink",i*.3,S(`M${rnd(i)*540} ${170+i*2.3}h${30+rnd(i+1)*50}`,i%2?"#7dffc3":"#b9a6ff",1.6)));},
+ lave:()=>sky("#120608","#4a0f0c","#b0350f")+many(9,i=>A("z-breathe",i*.4,C(268+rnd(i)*66+i*5,70-i*9,13+i*2.4,"#2b1a1d",'opacity=".75"')))+glow(300,76,85,"#ffb02e")+fill([[0,"#3a1512"],[1,"#12070a"]],"M60 200Q190 150 262 74Q300 90 338 74Q410 150 540 200Z")+P("M262 74Q300 62 338 74Q300 90 262 74Z","#ffd23f")+["M290 82C276 112 296 124 270 150S250 184 232 200","M312 82C330 108 306 130 336 154S350 188 376 200"].map(d=>S(d,"#ff5a14",9)+S(d,"#ffd23f",3)).join("")+ridge(184,26,51,"#1b0a0c")+fill([[0,"#ffcf3f"],[1,"#d63a0c"]],"M0 192Q80 182 160 192T330 190T480 194T600 188V200H0Z")+many(24,i=>A("z-go",0,"")+A("z-blink",i*.17,C(230+rnd(i)*140,10+rnd(i+1)*80,1+rnd(i+2)*2,"#ffb02e"))),
+ renard:()=>sky("#06182b","#0f4a5c","#5fae9f")+stars(46,100)+glow(300,82,80,"#d9fff2")+C(300,82,42,"#f1fff6")+C(286,70,7,"#d5efe3")+C(316,96,10,"#d5efe3")+ridge(146,34,61,"#2c6f70")+wood(13,164,58,"#1b5257",63)+wood(8,204,112,"#0a2a31",71).replace(/<g transform="translate\((2\d\d|3\d\d|40\d)[\s\S]*?<\/g>/g,"")+P("M0 200V184Q180 168 300 186T600 182V200Z","#0e3a37")+fox+many(12,i=>A("z-sway",i*.3,S(`M${190+i*20} 196q${rnd(i)*8-4}-8 ${rnd(i+2)*10-5}-${10+rnd(i+5)*10}`,"#4f9d7c",2)))+many(16,i=>A("z-blink",i*.33,glow(rnd(i+80)*600,90+rnd(i+90)*90,5,"#eaff8f")))
+};
+const PART={foret:["#7fc24a","11px","8px","80% 0",9],hiver:["#fff","7px","7px","50%",8],ocean:["#cdf4ff66","10px","10px","50%",9,1],crepuscule:["#ffe2b0","4px","4px","50%",12,1],nuit:["#eaff8f","4px","4px","50%",11,1],sakura:["#ff9fc4","11px","8px","80% 0 55% 50%",9],desert:["#f3cf8a","4px","3px","50%",6],aurore:["#9dffd0","4px","4px","50%",10,1],lave:["#ffb02e","5px","5px","50%",6,1],renard:["#eaff8f","4px","4px","50%",12,1]};
+function decorate(box){
+  const k=box.dataset.pt,old=box.querySelector(":scope>.pt-top");
+  if(old?.dataset.k===k)return;
+  box.querySelectorAll(":scope>.pt-top,:scope>.pt-part").forEach(e=>e.remove());
+  if(!TOP[k]||!box.children.length)return;
+  const [c,w,h,r,t,up]=PART[k];
+  box.insertAdjacentHTML("afterbegin",`<svg class="pt-top" data-k="${k}" viewBox="0 0 600 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${TOP[k]()}</svg><div class="pt-part${up?" up":""}" aria-hidden="true">${many(18,i=>`<i style="left:${(i*57)%100}%;--c:${c};--w:${w};--h:${h};--r:${r};--t:${t+i%5}s;animation-delay:-${(i*1.7)%t}s"></i>`)}</div>`);
+}
+/* ----- style du pseudo ----- */
+const KEY="biotrek_pseudo_style";
+/* nom, police, taille compensée, dégradé, contour, motif du haut, motif du bas, ornement latéral */
+const svgi=(cls,x)=>`<svg class="${cls}" viewBox="-12 -12 24 24" aria-hidden="true">${x}</svg>`;
+const leafS=(a,c)=>`<g transform="rotate(${a})">${P("M0 0C3-7 10-8 12-2C8 3 3 4 0 0Z",c)}${S("M0 0L9-2","#23552c",.6)}</g>`;
+const bloom=many(5,i=>P("M0 0C-6-3-7-10-2-11L0-8L2-11C7-10 6-3 0 0Z","#ffc2da",`transform="rotate(${i*72})"`))+C(0,0,2.2,"#ffd45a");
+const spark=P("M0-11Q1.5-1.5 11 0Q1.5 1.5 0 11Q-1.5 1.5-11 0Q-1.5-1.5 0-11Z","#ffd23f",'stroke="#8a5a00" stroke-width="1.2"');
+/* nom, police, taille compensée, dégradé, halo, accents(index, dernier) */
+const STYLES={
+ lianes:["🌿 Lianes","'Berkshire Swash',cursive",1,"#a8e063,#3f9d4a","#0f3a1c",(i,n)=>`<svg class="vine" viewBox="0 0 12 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6Q6 ${i%2?13:-1} 12 6" vector-effect="non-scaling-stroke"/></svg>`+(i===0?svgi("tl",leafS(-140,"#7cc456")+leafS(-80,"#a8e063")):i===n?svgi("tr",leafS(-40,"#7cc456")+leafS(-100,"#a8e063")):i%3===1?svgi(i%2?"top":"bot",leafS(i%2?-60:70,"#8fd05a")):"")],
+ givre:["❄️ Givre","'Mountains of Christmas',serif",1.1,"#e8faff,#4ab0ee","#0b3560",(i,n)=>svgi("cap",P("M-11 4Q-10-3-4-2Q0-7 5-3Q11-3 11 3Q7 1 5 5Q3 8 1 3Q-4 2-6 4Q-8 7-11 4Z","#fff",'stroke="#5aa9dd" stroke-width="1.4"'))+(i%2===0?svgi("drip",P("M-4-12H4L0 10Z","#bfe9ff",'stroke="#3f8fcf" stroke-width="1.4"')):"")],
+ braise:["🔥 Braise","'Rye',serif",.86,"#ffd23f,#f0440c","#4a0d00",(i,n)=>i%2===0?svgi("top flick",P("M0 11C-9 7-7-2 0-11C-1-3 8-2 6 5C5 9 3 10 0 11Z","#ff6a13")+P("M0 10C-4 8-3 3 1-2C1 3 5 4 3 8Z","#ffd23f")):""],
+ sakura:["🌸 Cerisier","'Pacifico',cursive",.9,"#ff8fbe,#c93a70","#4a1028",(i,n)=>i===0?svgi("tl",bloom):i===n?svgi("br",bloom):i===Math.ceil(n/2)?svgi("top small",bloom):""],
+ etoile:["✨ Céleste","'Cinzel Decorative',serif",.84,"#c9a8ff,#6d4fd8","#1d1050",(i,n)=>i===0?svgi("tl tw",spark):i===n?svgi("tr tw",spark):i===Math.ceil(n/2)?svgi("top small tw",spark):""],
+ sous_bois:["🍄 Sous-bois","'Fredoka',sans-serif",1,"#ffb259,#c2521f","#3d1a06",(i,n)=>i===0||i===n?svgi(i?"br":"bl",P("M-3 2H3L4 11H-4Z","#fbf0da")+P("M-11 3C-10-13 10-13 11 3Q0 6-11 3Z","#d8432f")+C(-4,-4,1.8,"#fff")+C(4,-3,1.4,"#fff")):""]
+};
+const chosen=el=>{const mine=el.hasAttribute("data-me"),v=mine?localStorage.getItem(KEY):null;return el.dataset.preview??v??el.dataset.ns??"";};
+function styleName(el){
+  const k=STYLES[chosen(el)]?chosen(el):"";
+  if(el.dataset.done===k)return;
+  const name=el.dataset.name||(el.dataset.name=el.textContent.trim());
+  el.dataset.done=k;
+  el.dataset.done=k;el.classList.toggle("ns",Boolean(k));el.textContent=name;
+  if(!k){el.removeAttribute("style");return;}
+  const [,font,size,grad,edge,deco]=STYLES[k],letters=Array.from(name),text=document.createElement("b");
+  el.style.cssText=`--f:${font};--z:${size};--g:linear-gradient(180deg,${grad});--edge:${edge}`;
+  text.setAttribute("aria-label",name);
+  letters.forEach((ch,i)=>{
+    const box=document.createElement("span"),glyph=document.createElement("em");
+    glyph.textContent=ch===" "?"\u00a0":ch;box.append(glyph);box.insertAdjacentHTML("beforeend",deco(i,letters.length-1));text.append(box);
+  });
+  el.replaceChildren(text);
+}
+/* le choix se fait dans « Modifier mon profil » (le crayon) */
+function fillSelect(){
+  const sel=document.querySelector('select[name="pstyle"]');
+  if(!sel||sel.options.length)return;
+  const el=document.querySelector(".bt-name[data-me]");
+  sel.add(new Option("Classique",""));Object.entries(STYLES).forEach(([k,v])=>sel.add(new Option(v[0],k)));
+  sel.value=el?chosen(el):"";
+  sel.onchange=()=>{if(el){el.dataset.preview=sel.value;styleName(el);}};
+  sel.form?.addEventListener("submit",async()=>{
+    const k=sel.value;localStorage.setItem(KEY,k);
+    try{const a=await window.BT_DB?.();if(a?.user){const r=await a.db.from("profiles").update({name_style:k||null}).eq("id",a.user.id);if(r.error)console.warn("Style du pseudo non partagé",r.error.message);}}catch(e){console.warn(e);}
+  });
+}
+let queued=false;
+function scan(){queued=false;document.querySelectorAll("[data-pt]").forEach(decorate);document.querySelectorAll(".bt-profile .bt-name").forEach(styleName);fillSelect();}
+new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(scan);}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-pt"]});
+window.BT_DECOR={TOP};scan();
+})();
+</script>
+<style>
+.bx{display:grid;gap:10px}.bx img{max-width:100%;max-height:340px;object-fit:cover;border-radius:12px}
+.bt-tour{position:fixed;left:12px;right:12px;bottom:16px;max-width:420px;margin:auto;z-index:100000;background:#14362a;color:#f6f1dc;border:1px solid #e9d9a8;border-radius:18px;padding:16px;box-shadow:0 20px 50px #000a}
+.bt-legal-link{display:block;margin:24px auto;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer}
+</style>
+<script>
+(function(){
+const $=(q,r=document)=>r.querySelector(q);
+const el=(tag,html,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.innerHTML=html||"";return e;};
+const account=async()=>{try{return await window.BT_DB?.();}catch(e){return null;}};
+const url=(db,p)=>db.storage.from("media").getPublicUrl(p).data.publicUrl;
+function newPage(id,label,html,after){
+  const sec=el("section",html,"page hidden");sec.id=id;$("main").append(sec);
+  if(label){const tab=el("button",label);tab.type="button";tab.dataset.page=id;tab.onclick=()=>{showPage(id);after?.();};$('[data-page="quiz"]')?.before(tab);}
+  return sec;
+}
+/* ----- aide-moi à identifier ----- */
+const idp=newPage("identifier","❓ Identifier",'<div class="sectionhead"><div><h2>❓ Aide-moi à identifier</h2><p>Propose le nom des espèces des autres membres. Pour demander de l’aide, coche la case en publiant ta photo.</p></div></div><div class="bx"></div>',()=>listUnknown());
+async function listUnknown(){
+  const box=$(".bx",idp),a=await account();box.textContent="Chargement…";
+  if(!a){box.textContent="Service indisponible hors ligne.";return;}
+  const {data,error}=await a.db.from("posts").select("id,image_path,caption,comments(body,status)").ilike("caption","❓%").limit(20);
+  if(error){box.textContent="Chargement impossible : "+error.message;return;}
+  box.textContent=data.length?"":"Aucune photo à identifier pour le moment.";
+  data.forEach(p=>{
+    const card=el("div",'<img alt="Espèce à identifier" loading="lazy"><p></p><ul></ul><form class="row"><input class="field" maxlength="200" placeholder="Je pense que c’est…" required><button class="btn small">Proposer</button></form>',"panel");
+    $("img",card).src=url(a.db,p.image_path);$("p",card).textContent=p.caption;
+    (p.comments||[]).filter(c=>c.status!=="hidden").forEach(c=>{const li=el("li");li.textContent=c.body;$("ul",card).append(li);});
+    $("form",card).onsubmit=async e=>{e.preventDefault();if(!a.user){showPage("compte");return;}
+      const r=await a.db.from("comments").insert({post_id:p.id,author:a.user.id,body:$("input",card).value.trim()});
+      if(r.error)alert("Envoi impossible : "+r.error.message);else listUnknown();};
+    box.append(card);
+  });
+}
+/* ----- cases à la publication ----- */
+new MutationObserver(()=>{const f=$("#btPost");if(!f||$("[name=identify]",f))return;
+  $("button.btn",f).before(el("label",'<input type="checkbox" name="identify"> <span>❓ Demander à la communauté d’identifier l’espèce</span>',"check"),el("label",'<input type="checkbox" name="protege"> <span>🛡️ Espèce protégée ou fragile : ne pas publier le lieu</span>',"check"));
+}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("submit",e=>{const f=e.target;if(f.id!=="btPost")return;
+  if(f.protege?.checked)f.place.value="";
+  if(f.identify?.checked&&!f.caption.value.startsWith("❓"))f.caption.value=("❓ À identifier : "+f.caption.value).slice(0,500);
+},true);
+/* ----- carte des observations ----- */
+const huts=$("#carte #btnHuts");
+if(huts){
+  const b=el("button","📸 Observations","reset-map"),info=el("p","","maphint");b.type="button";huts.after(b);$("#carte .mapbox").after(info);
+  let layer,on=false;
+  b.onclick=async()=>{
+    if(!initLeaflet())return;layer||=L.layerGroup();on=!on;b.classList.toggle("active",on);
+    if(!on){layer.remove();info.textContent="";return;}
+    layer.clearLayers().addTo(leafletMap);info.textContent="Placement des observations…";
+    const a=await account(),r=a&&await a.db.from("posts").select("image_path,caption,place").neq("place","").limit(150);
+    if(!r||r.error){info.textContent="Observations indisponibles.";return;}
+    let cache={};try{cache=JSON.parse(localStorage.getItem("geo_cache"))||{};}catch(e){}
+    const places={};r.data.filter(p=>p.place).forEach(p=>(places[p.place.trim().toLowerCase()]||=[]).push(p));
+    let n=0;
+    for(const [name,list] of Object.entries(places).slice(0,30)){
+      if(!on)return;
+      if(!(name in cache)){
+        try{const j=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(name))).json();cache[name]=j[0]?[+j[0].lat,+j[0].lon]:null;localStorage.setItem("geo_cache",JSON.stringify(cache));}catch(e){continue;}
+        await new Promise(ok=>setTimeout(ok,1100));
+      }
+      if(!cache[name])continue;
+      const pop=el("div");list.slice(0,4).forEach(p=>{const i=el("img"),t=el("div");i.src=url(a.db,p.image_path);i.style.width="160px";t.textContent=p.caption||"";pop.append(i,t);});
+      L.marker(cache[name]).bindPopup(pop,{maxHeight:260}).addTo(layer);n+=list.length;
+    }
+    info.textContent=`${n} observation(s) placée(s), d’après le lieu écrit par les membres (position approximative).`;
+  };
+}
+/* ----- enregistrer une randonnée ----- */
+const rando=$("#rando");
+if(rando){
+  const box=el("div",'<h3>🥾 Enregistrer ma randonnée</h3><p role="status"></p><div class="row"><button type="button" class="btn small">Démarrer</button><button type="button" class="btn small">Exporter en GPX</button><button type="button" class="reset-map">Effacer</button></div><p><small>Garde l’écran allumé et le site ouvert pendant l’enregistrement.</small></p>',"panel");
+  rando.append(box);
+  const [start,save,clear]=box.querySelectorAll("button"),say=$('[role="status"]',box);
+  let track=[],watch=null,wake=null;try{track=JSON.parse(localStorage.getItem("rando_trace"))||[];}catch(e){}
+  const dist=(a,b)=>{const r=Math.PI/180,x=(b.lon-a.lon)*r*Math.cos((a.lat+b.lat)*r/2),y=(b.lat-a.lat)*r;return Math.hypot(x,y)*6371000;};
+  const show=()=>{let d=0,up=0,ref=null;track.forEach((p,i)=>{if(i)d+=dist(track[i-1],p);if(p.ele!=null){if(ref==null||p.ele<ref)ref=p.ele;else if(p.ele-ref>8){up+=p.ele-ref;ref=p.ele;}}});
+    const min=track.length?Math.round((new Date(track.at(-1).t)-new Date(track[0].t))/60000):0;
+    say.textContent=`${(d/1000).toFixed(2)} km · D+ environ ${Math.round(up)} m · ${min} min · ${track.length} points`;save.disabled=track.length<2;};
+  start.onclick=async()=>{
+    if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;wake?.release();start.textContent="Reprendre";return;}
+    start.textContent="Arrêter";try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
+    watch=navigator.geolocation.watchPosition(({coords:c,timestamp})=>{
+      if(c.accuracy>40)return;const p={lat:c.latitude,lon:c.longitude,ele:c.altitude,t:new Date(timestamp).toISOString()};
+      if(!track.length||dist(track.at(-1),p)>6){track.push(p);try{localStorage.setItem("rando_trace",JSON.stringify(track));}catch(e){}show();}
+    },()=>{say.textContent="Position indisponible : autorise la localisation.";},{enableHighAccuracy:true});
+  };
+  save.onclick=()=>{const gpx=`<?xml version="1.0"?><gpx version="1.1" creator="BioTrek" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Randonnée BioTrek</name><trkseg>${track.map(p=>`<trkpt lat="${p.lat}" lon="${p.lon}">${p.ele!=null?`<ele>${p.ele.toFixed(1)}</ele>`:""}<time>${p.t}</time></trkpt>`).join("")}</trkseg></trk></gpx>`;
+    const a=el("a");a.href=URL.createObjectURL(new Blob([gpx],{type:"application/gpx+xml"}));a.download="randonnee-biotrek.gpx";a.click();};
+  clear.onclick=()=>{if(confirm("Effacer ce tracé ?")){track=[];localStorage.removeItem("rando_trace");show();}};
+  show();
+}
+/* ----- notifications (tant que le site est ouvert) ----- */
+function notify(text){
+  const n=el("div",'<div><b>🔔 BioTrek</b><span></span></div><button type="button" class="gv-x" aria-label="Fermer">×</button>',"gv-alert");
+  n.setAttribute("role","status");$("span",n).textContent=text;$("button",n).onclick=()=>n.remove();document.body.append(n);setTimeout(()=>n.remove(),8000);
+}
+async function watch(){
+  const a=await account();if(!a?.user||document.hidden)return;
+  const mine=await a.db.from("posts").select("id").eq("author",a.user.id);if(mine.error||!mine.data.length)return;
+  const ids=mine.data.map(p=>p.id);
+  const [l,c]=await Promise.all([a.db.from("likes").select("post_id,user_id").in("post_id",ids).neq("user_id",a.user.id),a.db.from("comments").select("id").in("post_id",ids).neq("author",a.user.id)]);
+  if(l.error||c.error)return;
+  const likes=l.data.map(x=>x.post_id+x.user_id),coms=c.data.map(x=>String(x.id)),key="notif_"+a.user.id;
+  let seen=null;try{seen=JSON.parse(localStorage.getItem(key));}catch(e){}
+  if(seen){const nl=likes.filter(x=>!seen.likes.includes(x)).length,nc=coms.filter(x=>!seen.coms.includes(x)).length;
+    if(nl||nc)notify([nl&&`${nl} nouveau(x) like(s)`,nc&&`${nc} nouveau(x) commentaire(s)`].filter(Boolean).join(" et ")+" sur tes photos.");}
+  localStorage.setItem(key,JSON.stringify({likes,coms}));
+}
+setTimeout(watch,5000);setInterval(watch,60000);
+/* ----- confidentialité et mentions légales ----- */
+newPage("legal",null,`<div class="panel"><h2>Mentions légales</h2><p><b>Éditeur :</b> [À COMPLÉTER : nom et prénom]<br><b>Contact :</b> [À COMPLÉTER : adresse e-mail]<br><b>Hébergeur :</b> [À COMPLÉTER : nom, adresse et téléphone]</p></div>
+<div class="panel"><h2>Confidentialité</h2><p><b>Données du compte :</b> e-mail, pseudo, bio, images, publications, likes, commentaires et réglages, hébergés chez Supabase, pour faire fonctionner ton compte et la communauté.</p><p><b>Public :</b> pseudo, profil, publications et commentaires. « Mes photos » reste privé.</p><p><b>Sur ton appareil :</b> carnet, scores, préférences et tracés de randonnée.</p><p><b>Services extérieurs :</b> OpenStreetMap (cartes et recherche de lieux), iNaturalist (espèces) et Google Fonts reçoivent ton adresse IP quand ils sont utilisés.</p><p><b>Moins de 15 ans :</b> l’accord d’un parent est nécessaire en plus du tien.</p><p><b>Tes droits :</b> accès, correction et suppression. Supprime ton compte depuis « Mon compte » ou écris à l’adresse ci-dessus. Tu peux aussi saisir la CNIL.</p></div>`);
+const link=el("button","Mentions légales et confidentialité","bt-legal-link");link.type="button";link.onclick=()=>showPage("legal");$("main").after(link);
+/* ----- suppression du compte ----- */
+const del=el("div",'<h3>Supprimer mon compte</h3><p>Efface définitivement ton compte, tes publications, commentaires et likes.</p><button type="button" class="btn small">Supprimer mon compte</button><p role="status"></p>',"panel");
+$("#compte")?.append(del);
+$("button",del).onclick=async()=>{
+  const say=t=>{$('[role="status"]',del).textContent=t;},a=await account();
+  if(!a?.user){say("Connecte-toi d’abord.");return;}
+  if(prompt("Action irréversible. Écris SUPPRIMER pour confirmer.")!=="SUPPRIMER")return;
+  say("Suppression…");
+  const uid=a.user.id;
+  const [posts,prof,perso]=await Promise.all([a.db.from("posts").select("image_path").eq("author",uid),a.db.from("profiles").select("avatar_path,banner_path").eq("id",uid).maybeSingle(),a.db.storage.from("perso").list(uid,{limit:1000})]);
+  const media=[...(posts.data||[]).map(p=>p.image_path),prof.data?.avatar_path,prof.data?.banner_path].filter(Boolean);
+  if(media.length)await a.db.storage.from("media").remove(media);
+  if(perso.data?.length)await a.db.storage.from("perso").remove(perso.data.map(f=>uid+"/"+f.name));
+  const r=await a.db.rpc("delete_my_account");
+  if(r.error){say("Suppression impossible : "+r.error.message);return;}
+  await a.db.auth.signOut({scope:"local"}).catch(()=>{});localStorage.clear();location.reload();
+};
+/* ----- visite guidée ----- */
+if(!localStorage.getItem("bt_visite")){
+  const steps=["Bienvenue sur BioTrek ! Le bouton « Menu » mène à toutes les rubriques.","Catalogue et Carte : découvre les espèces et les lieux.","Postez vos photos : partage une observation, ou demande de l’aide pour l’identifier.","Randonnées : enregistre ton parcours. Respecte le vivant et reste sur les sentiers."];
+  let i=0;const box=el("div",'<p></p><div class="row"><button type="button" class="btn small">Suivant</button><button type="button" class="reset-map">Passer</button></div>',"bt-tour");
+  const [next,skip]=box.querySelectorAll("button"),end=()=>{localStorage.setItem("bt_visite","1");box.remove();};
+  const draw=()=>{$("p",box).textContent=steps[i];if(i===steps.length-1)next.textContent="Terminer";};
+  next.onclick=()=>{if(++i<steps.length)draw();else end();};skip.onclick=end;draw();document.body.append(box);
+}
 })();
 </script>
 </body>
