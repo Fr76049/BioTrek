@@ -9993,7 +9993,7 @@ const tab=(id,text)=>{const b=make(`<button type="button" data-page="${id}">${te
 const accountTab=tab("compte","👤 Se connecter / créer un compte"),profileTab=tab("profil","🙂 Mon profil"),modTab=tab("moderation",'🛡️ Modération<span class="bt-count" hidden></span>');
 panel.prepend(accountTab,profileTab,tab("communaute","📸 Postez vos photos"),tab("defis","🏆 Défis"));
 panel.append(modTab,tab("contact","✉️ Me contacter"));
-const ICONS={rando:"🥾",sac:"🎒",materiel:"🧰",camping:"⛺",photos:"🖼️",quiz:"❓",impact:"🌍"};
+const ICONS={rando:"🥾",sac:"🎒",materiel:"🧰",camping:"⛺",photos:"🖼️",quiz:"🧠",impact:"🌍"};
 panel.querySelectorAll("button[data-page]").forEach(b=>{const i=ICONS[b.dataset.page];if(i)b.textContent=i+" "+b.textContent.trim();});
 el("materiel")?.querySelector(".sectionhead").after(make('<div class="safety" role="alert">🚧 <b>Page en cours de développement.</b> Son contenu peut être incomplet ou changer.</div>'));
 nav.append(menuBtn,panel);
@@ -12239,13 +12239,143 @@ $("button",del).onclick=async()=>{
   await a.db.auth.signOut({scope:"local"}).catch(()=>{});localStorage.clear();location.reload();
 };
 /* ----- visite guidée ----- */
-if(!localStorage.getItem("bt_visite")){
-  const steps=["Bienvenue sur BioTrek ! Le bouton « Menu » mène à toutes les rubriques.","Catalogue et Carte : découvre les espèces et les lieux.","Postez vos photos : partage une observation, ou demande de l’aide pour l’identifier.","Randonnées : enregistre ton parcours. Respecte le vivant et reste sur les sentiers."];
-  let i=0;const box=el("div",'<p></p><div class="row"><button type="button" class="btn small">Suivant</button><button type="button" class="reset-map">Passer</button></div>',"bt-tour");
-  const [next,skip]=box.querySelectorAll("button"),end=()=>{localStorage.setItem("bt_visite","1");box.remove();};
-  const draw=()=>{$("p",box).textContent=steps[i];if(i===steps.length-1)next.textContent="Terminer";};
-  next.onclick=()=>{if(++i<steps.length)draw();else end();};skip.onclick=end;draw();document.body.append(box);
+const steps=[
+  ["home","👋 Bienvenue sur BioTrek ! Le bouton « Menu » mène à toutes les rubriques. Voici un petit tour complet."],
+  ["home","🏠 Accueil : l’espèce du jour, les espèces mises en avant et les portes d’entrée vers le vivant. Elles changent chaque jour à minuit."],
+  ["catalogue","📖 Catalogue : cherche une espèce et ouvre sa fiche pour tout savoir sur elle."],
+  ["carte","🗺️ Explorer la carte : choisis un continent puis un pays. Tu peux afficher le relief, les sentiers, les refuges, la météo et les observations des membres."],
+  ["compte","👤 Compte : crée un compte ou connecte-toi pour publier, aimer, commenter et relever les défis."],
+  ["profil","🙂 Mon profil : avec le crayon ✏️, change ta photo, ta bannière, ta bio, le style de ton pseudo et le thème de ta page."],
+  ["communaute","📸 Postez vos photos : partage une sortie, regarde en grille ou en swipe, aime, commente et suis d’autres membres. Les personnes reconnaissables doivent être d’accord."],
+  ["defis","🏆 Défis : chaque semaine et chaque mois, gagne des contours et des effets. Ne prends jamais de risque pour un défi."],
+  ["rando","🥾 Randonnées : trouve des itinéraires, préviens un proche avant de partir, enregistre ton parcours. En cas d’urgence : le 112."],
+  ["sac","🎒 Mon sac : choisis ta sortie et vérifie ce qu’il faut emporter."],
+  ["materiel","🧰 Matériel : une liste d’équipement adaptée à ta sortie."],
+  ["camping","⛺ Camping : les nœuds, le feu, la tente et les règles du bivouac."],
+  ["chasse","🦌 Chasse et sécurité : être vu, connaître les périodes et reconnaître les zones de chasse."],
+  ["photos","🖼️ Mes photos : ton album privé, ton carnet d’observations et tes badges."],
+  ["identifier","❓ Identifier : demande à la communauté le nom d’une espèce, ou aide les autres."],
+  ["quiz","🧠 Quiz : teste tes connaissances, même à l’oreille avec les cris d’animaux."],
+  ["impact","🌍 Impact : les chiffres sur l’état du vivant et de la planète."],
+  ["contact","✉️ Me contacter : une question, une idée, un problème ? Écris-moi."],
+  ["parametres","⚙️ Paramètres : langue, thème clair ou sombre, confort de lecture et personnes suivies."],
+  ["home","🌿 C’est fini ! Respecte le vivant et reste sur les sentiers. Tu peux revoir ce tutoriel avec le bouton en bas de page."]
+];
+let tour=null;
+function startTour(){
+  if(tour)return;
+  let i=0;const box=tour=el("div",'<small></small><p></p><div class="row"><button type="button" class="btn small">Suivant</button><button type="button" class="reset-map">Précédent</button><button type="button" class="reset-map">Passer</button></div>',"bt-tour");
+  box.setAttribute("role","dialog");box.setAttribute("aria-label","Tutoriel BioTrek");
+  const [next,prev,skip]=box.querySelectorAll("button");
+  const end=()=>{localStorage.setItem("bt_visite","1");localStorage.setItem("bt_visite2","1");box.remove();tour=null;};
+  const draw=()=>{const [page,text]=steps[i];if(document.getElementById(page)){showPage(page);scrollTo(0,0);}
+    $("small",box).textContent=`Étape ${i+1} sur ${steps.length}`;$("p",box).textContent=text;prev.hidden=!i;next.textContent=i===steps.length-1?"Terminer":"Suivant";};
+  next.onclick=()=>{if(i<steps.length-1){i++;draw();}else end();};
+  prev.onclick=()=>{i--;draw();};skip.onclick=end;document.body.append(box);draw();
 }
+const replay=el("button","❓ Revoir le tutoriel","bt-legal-link");replay.type="button";replay.id="btTutoReplay";replay.onclick=startTour;document.body.append(replay);
+if(!localStorage.getItem("bt_visite2"))setTimeout(startTour,6500);
+})();
+</script>
+<style>
+/* textes sombres sur fond sombre */
+.bt-legal-link{color:#e8e2c8!important}
+#btTutoReplay{margin-bottom:0}
+#impact div:not([class])>h3,#impact p.note{color:#f3efdd!important}
+.bt-settings>h3,.bt-settings>p,.bt-settings>label{color:#f3efdd!important}
+.bt-settings>label select{color:#143020}
+#carte .map-tools button.reset-map:disabled{background:#e9e4d2!important;color:#143020!important;opacity:.8!important}
+.xcard.badge-off{opacity:.85!important}
+</style>
+<style>
+/* ===== animations du site ===== */
+.btx-progress{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#7fc24a,#f0bd65);z-index:99999;pointer-events:none}
+.btx-sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}
+.btx-sky i{position:absolute;top:-30px;font-style:normal;opacity:.4;animation:btx-drift linear infinite}
+.btx-sky.ete i{width:5px;height:5px;border-radius:50%;background:#f6ff8a;box-shadow:0 0 10px 4px #e6ff5a88;opacity:.7;animation-name:btx-fly;animation-timing-function:ease-in-out}
+@keyframes btx-drift{to{transform:translate(70px,110vh) rotate(420deg)}}
+@keyframes btx-fly{25%{transform:translate(30px,-35px);opacity:.15}50%{transform:translate(-20px,-60px)}75%{transform:translate(-40px,-15px);opacity:.2}}
+.btx-ripple{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #f0bd65;pointer-events:none;z-index:100001}
+button,.btn{transition:translate .2s,scale .15s,filter .2s}
+button:not(:disabled):active,.btn:active{scale:.95}
+.panel,.live-card,.corp-card,.xcard,.photo-card,.hike-card,.donation-card,.cards>*,details.tuto{transition:translate .25s,box-shadow .25s}
+@media(hover:hover){
+button:not(:disabled):hover,.btn:hover{translate:0 -2px;filter:brightness(1.07)}
+.live-card:hover,.corp-card:hover,.xcard:hover,.photo-card:hover,.hike-card:hover,.donation-card:hover,.cards>*:hover{translate:0 -6px;box-shadow:0 18px 34px rgba(0,0,0,.28)}
+.cards>* img,.photo-card img{transition:scale .5s}
+.cards>*:hover img,.photo-card:hover img{scale:1.07}
+}
+header img{animation:btx-float 5s ease-in-out infinite}
+@keyframes btx-float{50%{translate:0 -4px;rotate:4deg}}
+.sectionhead h2{background:linear-gradient(90deg,#7fc24a,#f0bd65,#7fc24a) left bottom/200% 3px no-repeat;padding-bottom:6px;animation:btx-shine 6s linear infinite}
+@keyframes btx-shine{to{background-position:200% 100%}}
+.menu-panel:not([hidden])>*{animation:btx-menu .3s backwards}
+.menu-panel>:nth-child(2n){animation-delay:.05s}.menu-panel>:nth-child(3n){animation-delay:.1s}.menu-panel>:nth-child(5n){animation-delay:.15s}
+@keyframes btx-menu{from{opacity:0;translate:24px 0}}
+.modalcard,.bt-tour{animation:btx-pop .35s cubic-bezier(.2,1.3,.5,1) backwards}
+@keyframes btx-pop{from{opacity:0;translate:0 30px;scale:.94}}
+details[open]>:not(summary){animation:btx-menu .35s backwards}
+@media(max-width:600px){.btx-sky i:nth-child(n+8){display:none}}
+body.bt-nofx .btx-sky,body.bt-nofx .btx-progress{display:none}
+body.bt-nofx header img,body.bt-nofx .sectionhead h2,body.bt-nofx .menu-panel>*,body.bt-nofx .modalcard,body.bt-nofx .bt-tour,body.bt-nofx details[open]>*{animation:none!important}
+@media(prefers-reduced-motion:reduce){.btx-sky,.btx-progress{display:none}header img,.sectionhead h2,.menu-panel>*,.modalcard,.bt-tour,details[open]>*{animation:none!important}button,.btn,.cards>*,.cards>* img{transition:none!important}}
+</style>
+<script>
+(function(){
+const still=matchMedia("(prefers-reduced-motion:reduce)");
+const off=()=>still.matches||document.body.classList.contains("bt-nofx")||!document.body.animate;
+const add=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;e.setAttribute("aria-hidden","true");document.body.append(e);return e;};
+const rise=(e,delay=0)=>e.animate([{opacity:0,translate:"0 26px"},{opacity:1,translate:"0 0"}],{duration:550,delay,easing:"cubic-bezier(.2,.8,.3,1)",fill:"backwards"});
+/* barre de lecture */
+const bar=add("div","btx-progress");
+addEventListener("scroll",()=>{const max=document.documentElement.scrollHeight-innerHeight;bar.style.transform=`scaleX(${max>0?scrollY/max:0})`;},{passive:true});
+/* ambiance selon la saison */
+const m=new Date().getMonth(),season=m<2||m===11?["hiver",["❄","❅"]]:m<5?["printemps",["🌸","🍃"]]:m<8?["ete",[""]]:["automne",["🍂","🍁"]];
+const sky=add("div","btx-sky "+season[0]);
+for(let i=0;i<14;i++){const p=document.createElement("i");p.textContent=season[1][i%season[1].length];
+  p.style.cssText=`left:${(i*37+5)%100}%;font-size:${10+i%3*4}px;color:#eaf6ff;animation-duration:${14+i%5*3}s;animation-delay:-${(i*4.3)%23}s`;
+  if(season[0]==="ete")p.style.top=(20+i*29%70)+"%";sky.append(p);}
+/* onde au clic */
+addEventListener("pointerdown",e=>{if(off()||!e.target.closest("button,.btn,.cards>*,summary"))return;
+  const r=add("span","btx-ripple");r.style.left=e.clientX+"px";r.style.top=e.clientY+"px";
+  r.animate([{scale:.4,opacity:1},{scale:4,opacity:0}],{duration:500}).onfinish=()=>r.remove();},{passive:true});
+/* les blocs apparaissent quand on les atteint */
+const CARDS=".panel,.live-card,.corp-card,.xcard,.photo-card,.hike-card,.donation-card,.cards>*,details.tuto,.sectionhead";
+/* un bloc hors écran est masqué AVANT d'arriver : il ne disparaît jamais sous les yeux */
+const known=new WeakSet(),waiting=new Map();
+const release=e=>{waiting.get(e)?.cancel();waiting.delete(e);io?.unobserve(e);};
+const releaseAll=()=>[...waiting.keys()].forEach(release);
+const io="IntersectionObserver" in window?new IntersectionObserver(list=>list.forEach(x=>{
+  if(!x.isIntersecting)return;const a=waiting.get(x.target);io.unobserve(x.target);waiting.delete(x.target);if(a){a.onfinish=()=>a.cancel();a.play();}
+}),{threshold:0}):null;
+function prepare(page,entering){
+  if(!io)return;
+  let n=0;
+  page.querySelectorAll(CARDS).forEach(e=>{
+    if(!entering&&known.has(e))return;
+    const box=e.getBoundingClientRect();
+    if(!box.height)return;
+    known.add(e);release(e);
+    if(off())return;
+    if(box.top>innerHeight){const a=rise(e);a.pause();waiting.set(e,a);io.observe(e);}
+    else if(entering)rise(e,Math.min(n++,6)*70);
+  });
+}
+new MutationObserver(()=>{if(off())releaseAll();}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+addEventListener("beforeprint",releaseAll);
+let shown=performance.now(),current=null,queued=false;
+function scan(){
+  queued=false;
+  const page=document.querySelector(".page:not(.hidden)");
+  if(!page)return;
+  if(page!==current){
+    releaseAll();current=page;shown=performance.now();
+    if(!off())page.animate([{opacity:0},{opacity:1}],{duration:350});
+    prepare(page,true);
+  }else if(performance.now()-shown<8000)prepare(page,false);
+}
+new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(scan);}}).observe(document.querySelector("main")||document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+scan();
 })();
 </script>
 </body>
